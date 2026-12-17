@@ -83,8 +83,9 @@ export interface Payment {
   status: PaymentStatus;
   mode: Mode;
   livemode: boolean;
+  /** In the smallest unit of `currency`: rupiah, or sen for MYR. */
   amount: number;
-  currency: 'IDR';
+  currency: Currency;
   /** `null` until paid. */
   fee_amount: number | null;
   /** `null` until paid. */
@@ -123,11 +124,19 @@ export interface ProviderOptions {
   [key: string]: unknown;
 }
 
+export const CURRENCIES = ['IDR', 'MYR'] as const;
+export type Currency = (typeof CURRENCIES)[number];
+
 export interface CreatePaymentParams {
   /** Unique per product and mode, at most 64 characters. */
   order_id: string;
-  /** Integer rupiah, at least 1. */
+  /** Integer in the smallest unit of `currency` (rupiah, or sen for MYR), at least 1. */
   amount: number;
+  /**
+   * `IDR` (default) or `MYR`. A MYR payment is served only by providers that charge ringgit
+   * directly (PayPal, and the sandbox mock).
+   */
+  currency?: Currency;
   provider?: Provider;
   /** Defaults to `snap`. */
   checkout?: Checkout;

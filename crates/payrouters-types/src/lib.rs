@@ -294,7 +294,11 @@ pub struct Payment {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct CreatePaymentRequest {
     pub order_id: String,
+    /// In the smallest unit of `currency`: rupiah for IDR, sen for MYR.
     pub amount: i64,
+    /// `IDR` (default) or `MYR`. Only providers that can take the currency serve it.
+    #[serde(default)]
+    pub currency: Option<String>,
     #[serde(default)]
     pub provider: Option<Provider>,
     #[serde(default)]

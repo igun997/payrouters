@@ -329,6 +329,7 @@ mod tests {
             payment_id: Uuid::nil(),
             order_id: "INV-1",
             amount: 150_000,
+            currency: "IDR",
             expires_at: "2026-11-30T10:00:00Z".parse().unwrap(),
             description,
             customer,

@@ -8,7 +8,7 @@
 	import StatusBadge from './status-badge.svelte';
 	import * as Table from '#lib/components/ui/table';
 	import { clockJakarta, listDateTime } from '#lib/admin-view';
-	import { formatIdr } from '#lib/format';
+	import { formatMoney } from '#lib/format';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 
 	let {
@@ -90,7 +90,7 @@
 		<span>{providerLine(p)}</span>
 	</Table.Cell>
 	<Table.Cell class="tabular text-right font-semibold whitespace-nowrap">
-		{formatIdr(p.amount)}
+		{formatMoney(p.amount, p.currency)}
 	</Table.Cell>
 	<Table.Cell><StatusBadge status={p.status} /></Table.Cell>
 	{#if variant === 'full'}
@@ -117,7 +117,9 @@
 			{/if}
 		</div>
 		<div class="flex shrink-0 flex-col items-end gap-1.5">
-			<span class="tabular text-label font-semibold whitespace-nowrap">{formatIdr(p.amount)}</span>
+			<span class="tabular text-label font-semibold whitespace-nowrap">
+				{formatMoney(p.amount, p.currency)}
+			</span>
 			<StatusBadge status={p.status} />
 		</div>
 	</a>

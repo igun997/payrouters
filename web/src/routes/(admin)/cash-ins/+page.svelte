@@ -11,6 +11,7 @@
 	import { Button } from '#lib/components/ui/button';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import DateRangeFilter from '#lib/components/app/date-range-filter.svelte';
+	import CurrencyToggle from '#lib/components/app/currency-toggle.svelte';
 	import SelectField from '#lib/components/app/select-field.svelte';
 	import ResponsiveDialog from '#lib/components/app/responsive-dialog.svelte';
 	import ErrorAlert from '#lib/components/app/error-alert.svelte';
@@ -23,9 +24,11 @@
 	import Banknote from '@lucide/svelte/icons/banknote';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import X from '@lucide/svelte/icons/x';
-	import { formatIdr, formatInt, PROVIDER_LABEL } from '#lib/format';
+	import { formatInt, formatMoney, PROVIDER_LABEL } from '#lib/format';
 
 	const PAGE_SIZE = 25;
+
+	const currency = $derived(prefs.currency);
 
 	let provider = $state('');
 	let method = $state('');
@@ -83,7 +86,15 @@
 
 	// Filters follow the mode switch and the shared range. Cursors reset when any filter changes.
 	const filterKey = $derived(
-		JSON.stringify([prefs.mode, shell.range.from, shell.range.to, provider, method, productId])
+		JSON.stringify([
+			prefs.mode,
+			currency,
+			shell.range.from,
+			shell.range.to,
+			provider,
+			method,
+			productId
+		])
 	);
 	let trail = $state<{ key: string; cursors: string[] }>({ key: '', cursors: [] });
 	const cursors = $derived(trail.key === filterKey ? trail.cursors : []);
@@ -91,6 +102,7 @@
 
 	const filters = $derived<CashInsQuery>({
 		mode: prefs.mode,
+		currency,
 		from: shell.range.from,
 		to: shell.range.to,
 		provider: provider || undefined,
@@ -117,7 +129,7 @@
 		try {
 			await adminApi.downloadCashInsCsv(
 				filters,
-				`payrouters-cash-ins-${prefs.mode}-${shell.range.from}-to-${shell.range.to}.csv`
+				`payrouters-cash-ins-${prefs.mode}-${currency}-${shell.range.from}-to-${shell.range.to}.csv`
 			);
 		} catch (error) {
 			toast.error(errorMessage(error));
@@ -132,9 +144,13 @@
 	const pageEnd = $derived(pageStart + rows.length - 1);
 	const totalItems = $derived([
 		{ label: 'Payments', value: totals ? formatInt(totals.count) : '—' },
-		{ label: 'Gross', value: totals ? formatIdr(totals.gross) : '—' },
-		{ label: 'Fees', value: totals ? formatIdr(totals.fee) : '—' },
-		{ label: 'Net received', value: totals ? formatIdr(totals.net) : '—', emphasis: true }
+		{ label: 'Gross', value: totals ? formatMoney(totals.gross, currency) : '—' },
+		{ label: 'Fees', value: totals ? formatMoney(totals.fee, currency) : '—' },
+		{
+			label: 'Net received',
+			value: totals ? formatMoney(totals.net, currency) : '—',
+			emphasis: true
+		}
 	]);
 	const headerDescription = $derived(
 		`Settled payments in ${prefs.mode} mode, Asia/Jakarta days. Totals cover the whole filter.`
@@ -147,6 +163,8 @@
 	<div class="md:hidden">
 		<DateRangeFilter variant="segmented" />
 	</div>
+
+	<CurrencyToggle />
 
 	{#if phone.current}
 		<div class="flex flex-wrap items-center gap-2" data-testid="cash-in-filters">

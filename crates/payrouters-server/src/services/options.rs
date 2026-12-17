@@ -132,7 +132,12 @@ pub async fn replace(state: &AppState, product_id: Uuid, options: &[ProductOptio
 }
 
 /// The product's options that can be served in `mode`. `None`: the product has no options.
-pub async fn usable(state: &AppState, product_id: Uuid, mode: Mode) -> Result<Option<Vec<Usable>>> {
+pub async fn usable(
+    state: &AppState,
+    product_id: Uuid,
+    mode: Mode,
+    currency: &str,
+) -> Result<Option<Vec<Usable>>> {
     let all = list(state, product_id).await?;
     if all.is_empty() {
         return Ok(None);
@@ -140,6 +145,7 @@ pub async fn usable(state: &AppState, product_id: Uuid, mode: Mode) -> Result<Op
     let accounts = accounts::enabled_accounts(state, mode).await?;
     Ok(Some(
         all.into_iter()
+            .filter(|option| providers::supports_currency(option.provider, currency))
             .filter_map(|option| {
                 accounts
                     .iter()
@@ -213,11 +219,12 @@ pub async fn route(
     explicit_provider: Option<Provider>,
     method: Option<Method>,
     checkout: Checkout,
+    currency: &str,
 ) -> Result<Option<Routing>> {
     if explicit_provider.is_some() {
         return Ok(None);
     }
-    let Some(options) = usable(state, product_id, mode).await? else {
+    let Some(options) = usable(state, product_id, mode, currency).await? else {
         return Ok(None);
     };
     if options.is_empty() {
@@ -227,7 +234,7 @@ pub async fn route(
             Err(AppError::unprocessable(
                 "provider_unavailable",
                 format!(
-                    "none of this product's payment options has an enabled provider account in {mode} mode"
+                    "none of this product's payment options can take {currency} with an enabled provider account in {mode} mode"
                 ),
             ))
         };

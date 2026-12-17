@@ -6,14 +6,18 @@
 	import CopyRow from './copy-row.svelte';
 	import HowToPay from './how-to-pay.svelte';
 	import { mandiriBillGuides } from './how-to-pay-data';
-	import type { Instructions } from '#lib/api/types';
-	import { formatIdr } from '#lib/format';
+	import type { Currency, Instructions } from '#lib/api/types';
+	import { formatMoney } from '#lib/format';
 
 	type BillInstructions = Extract<Instructions, { type: 'virtual_account' }>;
 
-	let { total, instructions }: { total: number; instructions: BillInstructions } = $props();
+	let {
+		total,
+		currency,
+		instructions
+	}: { total: number; currency: Currency; instructions: BillInstructions } = $props();
 
-	const amountText = $derived(formatIdr(total));
+	const amountText = $derived(formatMoney(total, currency));
 </script>
 
 <section

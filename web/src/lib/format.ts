@@ -1,4 +1,4 @@
-import type { PaymentStatus } from '#lib/api/types';
+import type { Currency, PaymentStatus } from '#lib/api/types';
 
 export const TZ = 'Asia/Jakarta';
 
@@ -6,6 +6,10 @@ const rupiah = new Intl.NumberFormat('id-ID', {
 	style: 'currency',
 	currency: 'IDR',
 	maximumFractionDigits: 0
+});
+const ringgit = new Intl.NumberFormat('en-MY', {
+	minimumFractionDigits: 2,
+	maximumFractionDigits: 2
 });
 const integer = new Intl.NumberFormat('id-ID');
 const dateTime = new Intl.DateTimeFormat('id-ID', {
@@ -30,7 +34,16 @@ const isoDay = new Intl.DateTimeFormat('en-CA', {
 	day: '2-digit'
 });
 
-/** Integer rupiah, e.g. "Rp 150.000". */
+/**
+ * Money in the smallest unit of `currency`: rupiah for IDR ("Rp 150.000"), sen for MYR
+ * ("RM 12.50" for 1250).
+ */
+export function formatMoney(amount: number | null | undefined, currency: Currency): string {
+	if (amount == null) return '—';
+	return currency === 'MYR' ? `RM ${ringgit.format(amount / 100)}` : rupiah.format(amount);
+}
+
+/** Integer rupiah, e.g. "Rp 150.000". For amounts that are always rupiah (fee schedules, FX rates). */
 export function formatIdr(amount: number | null | undefined): string {
 	return amount == null ? '—' : rupiah.format(amount);
 }

@@ -32,9 +32,14 @@
 			note: 'Required. Up to 64 characters, unique per product and mode.'
 		},
 		{
+			name: 'currency',
+			type: 'string',
+			note: 'Optional. IDR (default) or MYR. Only PayPal and the sandbox mock take MYR; any other provider answers 422 currency_unsupported.'
+		},
+		{
 			name: 'amount',
 			type: 'integer',
-			note: 'Required. Rupiah, at least 1. For IDRX this is the IDRX to mint, at least 20000. PayPal charges the equivalent in USD at the ECB reference rate, or at the fixed rate set on the provider account.'
+			note: 'Required. In the smallest unit of currency: rupiah for IDR (at least 1), sen for MYR (1250 is RM 12.50). For IDRX this is the IDRX to mint, at least 20000. PayPal charges the equivalent in USD at the ECB reference rate, or at the fixed rate set on the provider account. PayPal charges a MYR payment in ringgit as it is.'
 		},
 		{
 			name: 'provider',
@@ -251,7 +256,8 @@ console.log(payment.snap_url, payment.payable_amount ?? payment.amount);`;
 			<p class="text-body text-muted-foreground">
 				One API in front of Midtrans, Xendit, IDRX, Mayar and PayPal. Your backend creates a
 				payment, sends the customer to the Snap page (or the provider page), and learns the result
-				from a signed webhook. Amounts are integer rupiah and every timestamp is UTC.
+				from a signed webhook. Amounts are integers in the smallest unit of the payment's currency:
+				rupiah (IDR) or sen (MYR). Every timestamp is UTC.
 			</p>
 			<p class="text-body text-muted-foreground">Base URL of this deployment:</p>
 			<CodeBlock code={base} caption="Base URL" testid="docs-base-url" />

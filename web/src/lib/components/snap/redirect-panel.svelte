@@ -10,8 +10,8 @@
 	import { Button } from '#lib/components/ui/button';
 	import { navigateTo } from '#lib/url';
 	import { chargeAmount, chargeRate, chargeSource } from '#lib/charge';
-	import { formatIdr } from '#lib/format';
-	import type { Charge } from '#lib/api/types';
+	import { formatMoney } from '#lib/format';
+	import type { Charge, Currency } from '#lib/api/types';
 
 	const SECONDS = 2;
 
@@ -19,13 +19,15 @@
 		url,
 		providerLabel,
 		amount,
+		currency,
 		charge = null,
 		auto = true
 	}: {
 		url: string;
 		providerLabel: string;
-		/** The order total in rupiah. */
+		/** The order total, in `currency`. */
 		amount: number;
+		currency: Currency;
 		charge?: Charge | null;
 		auto?: boolean;
 	} = $props();
@@ -70,7 +72,7 @@
 				{chargeAmount(charge)}
 			</span>
 			<span class="text-helper break-words text-muted-foreground">
-				{formatIdr(amount)} at {chargeRate(charge)} · {chargeSource(charge)}
+				{formatMoney(amount, currency)} at {chargeRate(charge)} · {chargeSource(charge)}
 			</span>
 		</div>
 	{/if}

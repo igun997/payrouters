@@ -116,8 +116,16 @@ fn validate(req: &CreatePaymentRequest) -> Result<Validated> {
     }
     if req.amount < 1 || req.amount > MAX_AMOUNT {
         return Err(AppError::bad_request(
-            "amount must be a positive integer number of rupiah",
+            "amount must be a positive integer in the smallest unit of the currency (rupiah, sen)",
         ));
+    }
+    if let Some(c) = &req.currency
+        && !providers::CURRENCIES.contains(&c.as_str())
+    {
+        return Err(AppError::bad_request(format!(
+            "currency must be one of {}",
+            providers::CURRENCIES.join(", ")
+        )));
     }
     if !req.items.is_empty() {
         let mut sum: i64 = 0;
@@ -244,6 +252,7 @@ pub async fn create(
 ) -> Result<(PaymentRow, bool)> {
     let v = validate(&req)?;
     let order_id = req.order_id.trim().to_string();
+    let currency = req.currency.clone().unwrap_or_else(|| "IDR".to_string());
     // A product with payment options serves each method from the provider it chose for it; an
     // explicit `provider` in the request, or a product without options, keeps the old behaviour.
     let routing = options::route(
@@ -253,6 +262,7 @@ pub async fn create(
         req.provider,
         req.method,
         v.checkout,
+        &currency,
     )
     .await?;
     let account = match routing {
@@ -266,6 +276,12 @@ pub async fn create(
     let routed = routing.is_some();
     let adapter = providers::adapter(account.provider);
     let info = adapter.info();
+    if !providers::supports_currency(account.provider, &currency) {
+        return Err(AppError::unprocessable(
+            "currency_unsupported",
+            format!("{} cannot take {currency}", account.provider.label()),
+        ));
+    }
 
     if v.checkout == Checkout::Provider {
         if !info.supports_provider_checkout {
@@ -294,7 +310,7 @@ pub async fn create(
 
     // Idempotent replay / conflict.
     if let Some(existing) = find_by_order(state, product.id, mode, &order_id).await? {
-        return replay_or_conflict(existing, &req, account.provider).map(|r| (r, true));
+        return replay_or_conflict(existing, &req, &currency, account.provider).map(|r| (r, true));
     }
 
     let id = new_id();
@@ -307,6 +323,7 @@ pub async fn create(
         payment_id: id,
         order_id: &order_id,
         amount: req.amount,
+        currency: &currency,
         expires_at,
         description: req.description.as_deref(),
         customer: req.customer.as_ref(),
@@ -329,8 +346,8 @@ pub async fn create(
         "INSERT INTO payments
            (id, product_id, provider_account_id, order_id, mode, provider, status, amount, checkout,
             snap_token, description, customer, items, metadata, return_url, provider_options,
-            expires_at, method, routed, window_secs)
-         VALUES ($1,$2,$3,$4,$5,$6,'pending',$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
+            expires_at, method, routed, window_secs, currency)
+         VALUES ($1,$2,$3,$4,$5,$6,'pending',$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
          RETURNING *",
     )
     .bind(id)
@@ -352,6 +369,7 @@ pub async fn create(
     .bind(req.method.map(|m| m.as_str()))
     .bind(routed)
     .bind(v.expires_in)
+    .bind(&currency)
     .fetch_one(&state.pool)
     .await;
     let row = match inserted {
@@ -361,7 +379,8 @@ pub async fn create(
             let existing = find_by_order(state, product.id, mode, &order_id)
                 .await?
                 .ok_or_else(|| AppError::Internal(e.into()))?;
-            return replay_or_conflict(existing, &req, account.provider).map(|r| (r, true));
+            return replay_or_conflict(existing, &req, &currency, account.provider)
+                .map(|r| (r, true));
         }
         Err(e) => return Err(e.into()),
     };
@@ -419,10 +438,12 @@ pub async fn create(
 fn replay_or_conflict(
     existing: PaymentRow,
     req: &CreatePaymentRequest,
+    currency: &str,
     provider: Provider,
 ) -> Result<PaymentRow> {
     if existing.status == PaymentStatus::Pending.as_str()
         && existing.amount == req.amount
+        && existing.currency == currency
         && (existing.routed || existing.provider == provider.as_str())
     {
         Ok(existing)
@@ -495,7 +516,8 @@ pub enum Choice {
 /// the provider the product chose for that option; any other payment stays with its own provider.
 async fn target_provider(state: &AppState, row: &PaymentRow, choice: Choice) -> Result<Provider> {
     if row.routed
-        && let Some(options) = options::usable(state, row.product_id, row.mode()?).await?
+        && let Some(options) =
+            options::usable(state, row.product_id, row.mode()?, &row.currency).await?
         && !options.is_empty()
     {
         let found = options.iter().find(|u| match choice {
@@ -631,7 +653,8 @@ pub async fn hosted_now(state: &AppState, row: &PaymentRow) -> Result<Option<Pro
         return Ok(Some(row.provider()?));
     }
     if row.routed
-        && let Some(usable) = options::usable(state, row.product_id, row.mode()?).await?
+        && let Some(usable) =
+            options::usable(state, row.product_id, row.mode()?, &row.currency).await?
         && !usable.is_empty()
     {
         let picker = options::picker(&usable);
@@ -759,6 +782,7 @@ async fn charge_choice(
         payment_id: row.id,
         order_id: &row.order_id,
         amount: row.amount,
+        currency: &row.currency,
         expires_at: row.expires_at,
         description: row.description.as_deref(),
         customer,
@@ -1251,6 +1275,7 @@ mod tests {
             payment_id: Uuid::nil(),
             order_id: "INV-1",
             amount: 129_000,
+            currency: "IDR",
             expires_at: Utc::now() + Duration::hours(1),
             description: None,
             customer: None,

@@ -6,7 +6,7 @@
 	import DataList, { type DataColumn } from './data-list.svelte';
 	import * as Table from '#lib/components/ui/table';
 	import { listDateTime } from '#lib/admin-view';
-	import { formatIdr, formatInt } from '#lib/format';
+	import { formatMoney } from '#lib/format';
 
 	let {
 		rows,
@@ -63,13 +63,13 @@
 		<span>{providerLine(row)}</span>
 	</Table.Cell>
 	<Table.Cell class="tabular text-right whitespace-nowrap">
-		{formatIdr(row.gross_amount)}
+		{formatMoney(row.gross_amount, row.currency)}
 	</Table.Cell>
 	<Table.Cell class="tabular text-right whitespace-nowrap text-muted-foreground">
-		− {formatInt(row.fee_amount)}
+		− {formatMoney(row.fee_amount, row.currency)}
 	</Table.Cell>
 	<Table.Cell class="tabular text-right font-semibold whitespace-nowrap">
-		{formatIdr(row.net_amount)}
+		{formatMoney(row.net_amount, row.currency)}
 	</Table.Cell>
 {/snippet}
 
@@ -92,16 +92,20 @@
 		<dl class="grid grid-cols-1 gap-2 text-helper min-[420px]:grid-cols-3">
 			<div class="flex flex-col gap-0.5">
 				<dt class="text-muted-foreground">Gross</dt>
-				<dd class="tabular text-label whitespace-nowrap">{formatIdr(row.gross_amount)}</dd>
+				<dd class="tabular text-label whitespace-nowrap">
+					{formatMoney(row.gross_amount, row.currency)}
+				</dd>
 			</div>
 			<div class="flex flex-col gap-0.5">
 				<dt class="text-muted-foreground">Fee</dt>
-				<dd class="tabular text-label whitespace-nowrap">−{formatIdr(row.fee_amount)}</dd>
+				<dd class="tabular text-label whitespace-nowrap">
+					−{formatMoney(row.fee_amount, row.currency)}
+				</dd>
 			</div>
 			<div class="flex flex-col gap-0.5">
 				<dt class="text-muted-foreground">Net</dt>
 				<dd class="tabular text-label font-semibold whitespace-nowrap">
-					{formatIdr(row.net_amount)}
+					{formatMoney(row.net_amount, row.currency)}
 				</dd>
 			</div>
 		</dl>

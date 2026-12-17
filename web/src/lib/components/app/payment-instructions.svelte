@@ -9,7 +9,7 @@
 	import CopyField from './copy-field.svelte';
 	import QrCode from './qr-code.svelte';
 	import { fullDateTime, groupDigits } from '#lib/admin-view';
-	import { formatIdr } from '#lib/format';
+	import { formatMoney } from '#lib/format';
 	import { openExternal } from '#lib/url';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 
@@ -64,8 +64,9 @@
 			<CopyField label="Bill key" value={ins.bill_key} />
 		{/if}
 		<p class="text-helper text-muted-foreground">
-			Customer pays before {fullDateTime(payment.expires_at)}. Amount must match exactly: {formatIdr(
-				total
+			Customer pays before {fullDateTime(payment.expires_at)}. Amount must match exactly: {formatMoney(
+				total,
+				payment.currency
 			)}.
 		</p>
 	{:else if ins.type === 'qris'}

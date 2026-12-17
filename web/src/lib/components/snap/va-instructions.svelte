@@ -12,7 +12,7 @@
 	import { vaGuides } from './how-to-pay-data';
 	import { bankBadge, bankName } from './method-meta';
 	import type { Instructions, SnapPayment } from '#lib/api/types';
-	import { formatIdr } from '#lib/format';
+	import { formatMoney } from '#lib/format';
 
 	type VirtualAccount = Extract<Instructions, { type: 'virtual_account' }>;
 
@@ -72,12 +72,12 @@
 	<BreakdownCard
 		title="Breakdown"
 		rows={[
-			{ label: 'IDRX to mint', value: formatIdr(payment.amount) },
-			{ label: 'VA fee', value: formatIdr(fee) }
+			{ label: 'IDRX to mint', value: formatMoney(payment.amount, payment.currency) },
+			{ label: 'VA fee', value: formatMoney(fee, payment.currency) }
 		]}
-		total={{ label: 'Total to pay', value: formatIdr(total) }}
+		total={{ label: 'Total to pay', value: formatMoney(total, payment.currency) }}
 	/>
-	<Banner tone="warn" title={`Pay exactly ${formatIdr(total)}`}>
+	<Banner tone="warn" title={`Pay exactly ${formatMoney(total, payment.currency)}`}>
 		Paying a different amount holds this mint for manual review. Underpaid and overpaid transfers
 		are not minted automatically.
 	</Banner>

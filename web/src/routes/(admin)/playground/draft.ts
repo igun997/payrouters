@@ -1,14 +1,18 @@
-import type { AdminCreatePaymentBody, Method, Mode, Provider } from '#lib/api/types';
-import { formatIdr } from '#lib/format';
+import type { AdminCreatePaymentBody, Currency, Method, Mode, Provider } from '#lib/api/types';
+import { formatMoney } from '#lib/format';
 import { safeHttpUrl } from '#lib/url';
 
-/** The playground form. Money is kept as digits so the input can format it as it is typed. */
+/**
+ * The playground form. Money is kept as typed text so the input can format it as it is typed:
+ * digits for IDR, ringgit with up to two decimals for MYR (sent as sen).
+ */
 export type PaymentDraft = {
 	productId: string;
+	currency: Currency;
 	provider: Provider | '';
 	checkout: 'snap' | 'provider';
 	method: Method | '';
-	/** Whole rupiah, digits only. */
+	/** Typed amount: whole rupiah for IDR, ringgit with up to two decimals for MYR. */
 	amount: string;
 	orderId: string;
 	description: string;
@@ -26,11 +30,23 @@ export type PaymentDraft = {
 export type DraftField = keyof PaymentDraft;
 export type DraftErrors = Partial<Record<DraftField, string>>;
 
+/** The smallest amount, in the smallest unit of the currency: 1 rupiah or 1 sen. */
 export const MIN_AMOUNT = 1;
 /** IDRX mints at least this many rupiah-equivalent units (api.md: IDRX amount min 20000). */
 export const IDRX_MIN_AMOUNT = 20000;
 export const MIN_EXPIRES_IN = 300;
 export const ORDER_ID_MAX = 64;
+
+/** The amount a new draft starts with for each currency (typed text, not units): Rp 150.000, RM 12.50. */
+export const DEFAULT_AMOUNT: Record<Currency, string> = { IDR: '150000', MYR: '12.50' };
+
+/** Providers that take ringgit. The API answers any other provider with `422 currency_unsupported`. */
+const MYR_PROVIDERS: readonly Provider[] = ['paypal', 'mock'];
+
+/** Whether a provider can take the currency. Rupiah has no restriction. */
+export function providerTakes(provider: Provider, currency: Currency): boolean {
+	return currency === 'IDR' || MYR_PROVIDERS.includes(provider);
+}
 
 const WALLET = /^0x[0-9a-fA-F]{40}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -43,10 +59,11 @@ export function newOrderId(): string {
 export function blankDraft(): PaymentDraft {
 	return {
 		productId: '',
+		currency: 'IDR',
 		provider: '',
 		checkout: 'snap',
 		method: '',
-		amount: '150000',
+		amount: DEFAULT_AMOUNT.IDR,
 		orderId: newOrderId(),
 		description: '',
 		customerName: '',
@@ -59,13 +76,44 @@ export function blankDraft(): PaymentDraft {
 	};
 }
 
-/** Digits to a grouped display string, e.g. "150000" -> "150.000" (id-ID grouping). */
-export function formatAmountInput(digits: string): string {
-	return digits === '' ? '' : Number(digits).toLocaleString('id-ID');
+/** Keeps typed text to what the currency takes: digits, or digits and one point with two decimals. */
+export function sanitizeAmountInput(text: string, currency: Currency): string {
+	if (currency === 'IDR') return text.replace(/\D/g, '');
+	const cleaned = text.replace(/[^\d.]/g, '');
+	const point = cleaned.indexOf('.');
+	if (point === -1) return cleaned;
+	const decimals = cleaned
+		.slice(point + 1)
+		.replace(/\./g, '')
+		.slice(0, 2);
+	return `${cleaned.slice(0, point)}.${decimals}`;
 }
 
+/** Groups the integer digits: "150000" -> "150.000" (id-ID) or "1250" -> "1,250" (en-MY). */
+function groupThousands(digits: string, separator: string): string {
+	return digits.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, separator);
+}
+
+/** Typed text to a grouped display string, e.g. "1250.5" -> "1,250.5" for MYR. */
+export function formatAmountInput(text: string, currency: Currency): string {
+	if (currency === 'IDR') return groupThousands(text, '.');
+	const point = text.indexOf('.');
+	if (point === -1) return groupThousands(text, ',');
+	return `${groupThousands(text.slice(0, point), ',')}.${text.slice(point + 1)}`;
+}
+
+/**
+ * The amount in the smallest unit of the draft's currency: rupiah, or sen. Parsed from the text
+ * digit by digit, so 12.50 is exactly 1250 and no float error reaches the API.
+ */
 export function amountValue(draft: PaymentDraft): number {
-	return draft.amount === '' ? 0 : Number(draft.amount);
+	const text = draft.amount;
+	if (text === '') return 0;
+	if (draft.currency === 'IDR') return Number(text);
+	const point = text.indexOf('.');
+	const whole = point === -1 ? text : text.slice(0, point);
+	const decimals = point === -1 ? '' : text.slice(point + 1);
+	return Number(whole || '0') * 100 + Number(`${decimals}00`.slice(0, 2));
 }
 
 /** Client-side checks that mirror the API. Empty optional fields are not errors. */
@@ -80,9 +128,10 @@ export function validateDraft(draft: PaymentDraft): DraftErrors {
 	else if (orderId.length > ORDER_ID_MAX)
 		errors.orderId = `Use ${ORDER_ID_MAX} characters or fewer`;
 
-	if (amount < MIN_AMOUNT) errors.amount = `Enter an amount of at least ${formatIdr(MIN_AMOUNT)}`;
+	if (amount < MIN_AMOUNT)
+		errors.amount = `Enter an amount of at least ${formatMoney(MIN_AMOUNT, draft.currency)}`;
 	else if (draft.provider === 'idrx' && amount < IDRX_MIN_AMOUNT)
-		errors.amount = `IDRX mints at least ${formatIdr(IDRX_MIN_AMOUNT)}`;
+		errors.amount = `IDRX mints at least ${formatMoney(IDRX_MIN_AMOUNT, 'IDR')}`;
 
 	if (draft.customerEmail.trim() !== '' && !EMAIL.test(draft.customerEmail.trim()))
 		errors.customerEmail = 'Enter a valid email address';
@@ -126,6 +175,7 @@ export function buildPaymentBody(draft: PaymentDraft, mode: Mode): AdminCreatePa
 		mode,
 		order_id: draft.orderId.trim(),
 		amount: amountValue(draft),
+		currency: draft.currency,
 		provider: draft.provider === '' ? undefined : draft.provider,
 		checkout: draft.checkout,
 		method: draft.checkout === 'snap' && draft.method !== '' ? draft.method : undefined,

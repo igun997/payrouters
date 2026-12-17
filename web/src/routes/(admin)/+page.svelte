@@ -22,6 +22,7 @@
 	import BarList from '#lib/components/app/bar-list.svelte';
 	import PaymentList from '#lib/components/app/payment-list.svelte';
 	import DateRangeFilter from '#lib/components/app/date-range-filter.svelte';
+	import CurrencyToggle from '#lib/components/app/currency-toggle.svelte';
 	import ErrorAlert from '#lib/components/app/error-alert.svelte';
 	import {
 		fullDay,
@@ -31,7 +32,7 @@
 		shareOf,
 		shortDay
 	} from '#lib/admin-view';
-	import { formatIdr, formatInt, PROVIDER_LABEL, percentChange } from '#lib/format';
+	import { formatInt, formatMoney, PROVIDER_LABEL, percentChange } from '#lib/format';
 
 	const RECENT = 5;
 
@@ -45,14 +46,17 @@
 		void meta.load(loadMeta);
 	});
 
+	const currency = $derived(prefs.currency);
+
 	const query = $derived<StatsQuery>({
 		mode: prefs.mode,
+		currency,
 		from: shell.range.from,
 		to: shell.range.to
 	});
 
 	function load(q: StatsQuery) {
-		const recentQuery: PaymentsQuery = { ...q, limit: RECENT };
+		const recentQuery: PaymentsQuery = { mode: q.mode, from: q.from, to: q.to, limit: RECENT };
 		void summary.load(() => adminApi.statsSummary(q));
 		void series.load(() => adminApi.statsTimeseries(q).then((r) => r.data));
 		void byProvider.load(() => adminApi.statsBreakdown('provider', q).then((r) => r.data));
@@ -90,7 +94,7 @@
 		(series.data ?? []).map((p) => ({
 			label: shortDay(p.date),
 			value: p.gross,
-			title: `${fullDay(p.date)}: ${formatInt(p.count)} paid, ${formatIdr(p.gross)} gross, ${formatIdr(p.net)} net`
+			title: `${fullDay(p.date)}: ${formatInt(p.count)} paid, ${formatMoney(p.gross, currency)} gross, ${formatMoney(p.net, currency)} net`
 		}))
 	);
 
@@ -128,6 +132,8 @@
 	<DateRangeFilter variant="segmented" />
 </div>
 
+<CurrencyToggle />
+
 <ErrorAlert
 	subject="the overview"
 	error={summary.error ?? series.error ?? byProvider.error ?? recent.error}
@@ -139,12 +145,12 @@
 		<KpiCard
 			hero
 			title={`Net received, ${rangeText}`}
-			value={formatIdr(s.cash_in.net)}
+			value={formatMoney(s.cash_in.net, currency)}
 			change={change(s.cash_in.net, s.previous.net)}
 			{changeLabel}
 			details={[
-				{ label: 'Gross', value: formatIdr(s.cash_in.gross) },
-				{ label: 'Fees', value: formatIdr(s.cash_in.fee) }
+				{ label: 'Gross', value: formatMoney(s.cash_in.gross, currency) },
+				{ label: 'Fees', value: formatMoney(s.cash_in.fee, currency) }
 			]}
 			testid="kpi-net-hero"
 		/>
@@ -164,7 +170,7 @@
 		<div class="hidden md:grid">
 			<KpiCard
 				title="Gross cash-in"
-				value={formatIdr(s.cash_in.gross)}
+				value={formatMoney(s.cash_in.gross, currency)}
 				change={change(s.cash_in.gross, s.previous.gross)}
 				{changeLabel}
 				hint={emptyHint}
@@ -174,7 +180,7 @@
 		<div class="hidden md:grid">
 			<KpiCard
 				title="Net received"
-				value={formatIdr(s.cash_in.net)}
+				value={formatMoney(s.cash_in.net, currency)}
 				change={change(s.cash_in.net, s.previous.net)}
 				{changeLabel}
 				hint={emptyHint}
@@ -184,7 +190,7 @@
 		<div class="hidden md:grid">
 			<KpiCard
 				title="Fees"
-				value={formatIdr(s.cash_in.fee)}
+				value={formatMoney(s.cash_in.fee, currency)}
 				hint={emptyHint ?? `${formatRatio(shareOf(s.cash_in.fee, s.cash_in.gross))} of gross`}
 				testid="kpi-fees"
 			/>
@@ -217,7 +223,9 @@
 			<h2 class="text-card-title">Gross cash-in per day</h2>
 			<p class="text-helper text-muted-foreground">
 				{#if peak}
-					Peak {formatIdr(peak.gross)} on {shortDay(peak.date)}.<span class="hidden md:inline">
+					Peak {formatMoney(peak.gross, currency)} on {shortDay(peak.date)}.<span
+						class="hidden md:inline"
+					>
 						&#32;Days follow Asia/Jakarta.
 					</span>
 				{:else}
@@ -230,6 +238,7 @@
 		{:else}
 			<BarChart
 				data={chartData}
+				{currency}
 				empty={`No cash-in between ${shortDay(shell.range.from)} and ${shortDay(shell.range.to)}`}
 			/>
 		{/if}
@@ -249,7 +258,11 @@
 				<Skeleton class="h-12 w-full" />
 			</div>
 		{:else}
-			<BarList rows={providerRows} format={formatIdr} empty="No provider activity in this range." />
+			<BarList
+				rows={providerRows}
+				format={(value: number) => formatMoney(value, currency)}
+				empty="No provider activity in this range."
+			/>
 		{/if}
 	</section>
 </div>

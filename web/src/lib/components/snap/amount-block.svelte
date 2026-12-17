@@ -1,16 +1,19 @@
 <script lang="ts">
 	/* Total the customer must pay. Amount is one text node so it never wraps ("Rp" alone is a defect). */
 	import type { Snippet } from 'svelte';
-	import { formatIdr } from '#lib/format';
+	import type { Currency } from '#lib/api/types';
+	import { formatMoney } from '#lib/format';
 	import { cn } from '#lib/utils';
 
 	let {
 		amount,
+		currency,
 		label = 'Total to pay',
 		size = 'lg',
 		actions
 	}: {
 		amount: number;
+		currency: Currency;
 		label?: string;
 		size?: 'xl' | 'lg';
 		/** Optional control shown beside the figure (for example "Copy amount"). */
@@ -28,10 +31,10 @@
 		<span class="text-body tracking-normal text-muted-foreground">{label}</span>
 		<span
 			data-testid="snap-amount"
-			class:amount-fit={formatIdr(amount).length > 12}
+			class:amount-fit={formatMoney(amount, currency).length > 12}
 			class="tabular whitespace-nowrap text-foreground"
 		>
-			{formatIdr(amount)}
+			{formatMoney(amount, currency)}
 		</span>
 	</div>
 	{#if actions}{@render actions()}{/if}

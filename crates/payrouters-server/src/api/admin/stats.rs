@@ -60,6 +60,8 @@ pub struct StatsQuery {
     product_id: Option<Uuid>,
     provider: Option<Provider>,
     method: Option<Method>,
+    /// Sums are per currency (amounts are in the smallest unit of it): `IDR` unless asked.
+    currency: Option<String>,
     by: Option<String>,
     limit: Option<i64>,
     cursor: Option<String>,
@@ -73,6 +75,7 @@ struct Range {
     product_id: Option<Uuid>,
     provider: Option<Provider>,
     method: Option<Method>,
+    currency: String,
     tz: Tz,
 }
 
@@ -103,6 +106,16 @@ impl Range {
             product_id: q.product_id,
             provider: q.provider,
             method: q.method,
+            currency: match &q.currency {
+                None => "IDR".to_string(),
+                Some(c) if crate::providers::CURRENCIES.contains(&c.as_str()) => c.clone(),
+                Some(_) => {
+                    return Err(AppError::bad_request(format!(
+                        "currency must be one of {}",
+                        crate::providers::CURRENCIES.join(", ")
+                    )));
+                }
+            },
             tz,
         })
     }
@@ -141,6 +154,8 @@ impl Range {
         if let Some(m) = self.method {
             qb.push(format!(" AND {a}.method = ")).push_bind(m.as_str());
         }
+        qb.push(format!(" AND {a}.currency = "))
+            .push_bind(self.currency.clone());
     }
 }
 
@@ -210,7 +225,7 @@ pub(crate) async fn summary(
     };
 
     Ok(Json(json!({
-        "range": { "from": r.from.to_string(), "to": r.to.to_string(), "mode": r.mode },
+        "range": { "from": r.from.to_string(), "to": r.to.to_string(), "mode": r.mode, "currency": r.currency },
         "payments": {
             "total": total, "pending": pending, "paid": paid,
             "expired": expired, "failed": failed, "cancelled": cancelled,
@@ -436,6 +451,7 @@ async fn export_csv(
         "provider",
         "method",
         "mode",
+        "currency",
         "gross",
         "fee",
         "net",
@@ -451,6 +467,7 @@ async fn export_csv(
             c.provider,
             c.method.unwrap_or_default(),
             c.mode,
+            c.currency,
             c.gross_amount.to_string(),
             c.fee_amount.to_string(),
             c.net_amount.to_string(),
@@ -461,7 +478,7 @@ async fn export_csv(
     let bytes = w
         .into_inner()
         .map_err(|e| AppError::Internal(anyhow::anyhow!(e.to_string())))?;
-    let filename = format!("cash-ins_{}_{}_{}.csv", r.mode, r.from, r.to);
+    let filename = format!("cash-ins_{}_{}_{}_{}.csv", r.mode, r.currency, r.from, r.to);
     let mut resp = bytes.into_response();
     let h = resp.headers_mut();
     h.insert(

@@ -478,6 +478,7 @@ mod tests {
             payment_id: Uuid::nil(),
             order_id: "INV-1",
             amount: 150_000,
+            currency: "IDR",
             expires_at: DateTime::parse_from_rfc3339("2026-11-27T10:00:00Z")
                 .unwrap()
                 .into(),

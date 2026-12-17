@@ -2,7 +2,7 @@
 	// Gross, fee and net for a paid payment. Before settlement there is nothing to show.
 	import type { AdminPayment, CashIn } from '#lib/api/types';
 	import { formatRatioFixed } from '#lib/admin-view';
-	import { formatIdr } from '#lib/format';
+	import { formatMoney } from '#lib/format';
 
 	let { payment, cashIn }: { payment: AdminPayment; cashIn: CashIn | null } = $props();
 
@@ -22,7 +22,7 @@
 		<dl class="flex flex-col gap-3 text-body">
 			<div class="flex items-center justify-between gap-4">
 				<dt class="text-muted-foreground">Gross</dt>
-				<dd class="tabular whitespace-nowrap">{formatIdr(gross)}</dd>
+				<dd class="tabular whitespace-nowrap">{formatMoney(gross, payment.currency)}</dd>
 			</div>
 			<div class="flex items-start justify-between gap-4">
 				<dt class="flex flex-col">
@@ -33,7 +33,7 @@
 						</span>
 					{/if}
 				</dt>
-				<dd class="tabular whitespace-nowrap">−{formatIdr(fee)}</dd>
+				<dd class="tabular whitespace-nowrap">−{formatMoney(fee, payment.currency)}</dd>
 			</div>
 		</dl>
 		<div
@@ -43,9 +43,9 @@
 			<div class="amount-box flex-1 text-amount-lg">
 				<span
 					class="tabular block text-right whitespace-nowrap"
-					class:amount-fit={formatIdr(net).length > 12}
+					class:amount-fit={formatMoney(net, payment.currency).length > 12}
 				>
-					{formatIdr(net)}
+					{formatMoney(net, payment.currency)}
 				</span>
 			</div>
 		</div>

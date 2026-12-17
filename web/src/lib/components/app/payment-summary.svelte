@@ -3,7 +3,7 @@
 	// desktop). Phones split it: `amount` is the amount card, `details` the facts as label/value rows.
 	import type { AdminPayment } from '#lib/api/types';
 	import { fullDateTime } from '#lib/admin-view';
-	import { formatIdr } from '#lib/format';
+	import { formatMoney } from '#lib/format';
 
 	let {
 		payment,
@@ -39,8 +39,11 @@
 	<div class="flex flex-col gap-1">
 		<p class="text-label text-muted-foreground">Order amount</p>
 		<div class="amount-box text-amount-lg">
-			<p class="tabular whitespace-nowrap" class:amount-fit={formatIdr(payment.amount).length > 12}>
-				{formatIdr(payment.amount)}
+			<p
+				class="tabular whitespace-nowrap"
+				class:amount-fit={formatMoney(payment.amount, payment.currency).length > 12}
+			>
+				{formatMoney(payment.amount, payment.currency)}
 			</p>
 		</div>
 		{#if payment.status === 'paid'}
@@ -50,7 +53,9 @@
 		{/if}
 		{#if total !== payment.amount}
 			<p class="text-label">
-				Total to pay <span class="tabular whitespace-nowrap">{formatIdr(total)}</span>
+				Total to pay <span class="tabular whitespace-nowrap">
+					{formatMoney(total, payment.currency)}
+				</span>
 			</p>
 		{/if}
 	</div>

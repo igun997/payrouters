@@ -314,6 +314,74 @@ async fn mock_payment_end_to_end_with_signed_outbound_webhook(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "./migrations")]
+async fn ringgit_payments_stay_in_sen_apart_from_rupiah_and_only_paypal_takes_them(pool: PgPool) {
+    let app = App::new(pool).await;
+    app.provider("midtrans", "sandbox", json!({ "server_key": "SB-Mid-server-test1234" }))
+        .await;
+    let (_pid, _secret, key, _) = app.product_with_keys("Shop", None).await;
+
+    // Midtrans charges rupiah only
+    let refused = app
+        .product(
+            "POST",
+            "/v1/payments",
+            &key,
+            Some(json!({ "order_id": "R-1", "amount": 1250, "currency": "MYR", "provider": "midtrans" })),
+        )
+        .await;
+    assert_eq!(refused.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", refused.text);
+    assert_eq!(refused.json["error"]["code"], "currency_unsupported");
+    // an unknown currency is a bad request
+    let bad = app
+        .product(
+            "POST",
+            "/v1/payments",
+            &key,
+            Some(json!({ "order_id": "R-2", "amount": 1250, "currency": "SGD", "provider": "mock" })),
+        )
+        .await;
+    assert_eq!(bad.status, StatusCode::BAD_REQUEST, "{}", bad.text);
+
+    // the simulator takes ringgit; amount and currency come back as sent
+    let myr = json!({ "order_id": "R-3", "amount": 1250, "currency": "MYR", "provider": "mock", "method": "va_bca" });
+    let p = app.product("POST", "/v1/payments", &key, Some(myr.clone())).await;
+    assert_eq!(p.status, StatusCode::CREATED, "{}", p.text);
+    assert_eq!((p.json["amount"].as_i64(), p.json["currency"].as_str()), (Some(1250), Some("MYR")));
+    // the same order in rupiah is a different payment: conflict, not a replay
+    let mut idr = myr.clone();
+    idr["currency"] = json!("IDR");
+    let c = app.product("POST", "/v1/payments", &key, Some(idr)).await;
+    assert_eq!(c.status, StatusCode::CONFLICT, "{}", c.text);
+    let replay = app.product("POST", "/v1/payments", &key, Some(myr)).await;
+    assert_eq!(replay.status, StatusCode::OK, "{}", replay.text);
+
+    let token = token_of(p.json["snap_url"].as_str().unwrap()).to_string();
+    let paid = app
+        .call(
+            "POST",
+            &format!("/snap/api/{token}/simulate"),
+            None,
+            &[],
+            Some(json!({ "outcome": "paid" }).to_string()),
+        )
+        .await;
+    assert_eq!(paid.status, StatusCode::OK, "{}", paid.text);
+
+    // sums never mix currencies: rupiah stats are empty, ringgit stats hold the sen
+    let idr_stats = app.admin("GET", "/admin/stats/summary?mode=sandbox", None).await;
+    assert_eq!(idr_stats.json["cash_in"]["count"], 0);
+    let myr_stats = app
+        .admin("GET", "/admin/stats/summary?mode=sandbox&currency=MYR", None)
+        .await;
+    assert_eq!(myr_stats.status, StatusCode::OK, "{}", myr_stats.text);
+    assert_eq!(myr_stats.json["cash_in"]["count"], 1);
+    assert_eq!(myr_stats.json["cash_in"]["gross"], 1250);
+    assert_eq!(myr_stats.json["range"]["currency"], "MYR");
+    let none = app.admin("GET", "/admin/stats/summary?currency=SGD", None).await;
+    assert_eq!(none.status, StatusCode::BAD_REQUEST);
+}
+
+#[sqlx::test(migrations = "./migrations")]
 async fn midtrans_webhook_settles_once_and_rejects_bad_input(pool: PgPool) {
     let app = App::new(pool).await;
     let key_s = "SB-Mid-server-test1234";
@@ -1544,6 +1612,7 @@ async fn a_product_can_combine_providers_through_its_payment_options(pool: PgPoo
                 provider,
                 method,
                 checkout,
+                "IDR",
             )
             .await
         }
@@ -1583,6 +1652,7 @@ async fn a_product_can_combine_providers_through_its_payment_options(pool: PgPoo
         None,
         None,
         Checkout::Snap,
+        "IDR",
     )
     .await;
     assert!(live.is_err());

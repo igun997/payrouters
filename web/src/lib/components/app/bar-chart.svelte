@@ -1,17 +1,20 @@
 <script lang="ts">
 	// Daily bar chart in HTML and CSS, so axis labels keep their size at every width. Heights scale
 	// to a nice-number axis; the peak day is the dark bar. Each bar has a title tooltip.
-	import { compactRupiah } from '#lib/admin-view';
+	import type { Currency } from '#lib/api/types';
+	import { compactMoney } from '#lib/admin-view';
 	import { IsMobile } from '#lib/hooks/is-mobile.svelte';
 
 	export type BarDatum = { label: string; value: number; title: string };
 
 	let {
 		data,
+		currency,
 		empty = 'No data for this range.',
 		testid = 'bar-chart'
 	}: {
 		data: BarDatum[];
+		currency: Currency;
 		empty?: string;
 		testid?: string;
 	} = $props();
@@ -61,7 +64,7 @@
 					class="tabular absolute left-0 w-12 -translate-y-1/2 text-right text-helper whitespace-nowrap text-muted-foreground"
 					style="bottom: {pct(tick)}%"
 				>
-					{tick === 0 ? '0' : compactRupiah(tick)}
+					{tick === 0 ? '0' : compactMoney(tick, currency)}
 				</span>
 				<div
 					class={`absolute right-0 left-14 border-t ${tick === 0 ? 'border-input' : 'border-border'}`}

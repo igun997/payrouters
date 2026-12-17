@@ -11,15 +11,19 @@
 	import ChevronUp from '@lucide/svelte/icons/chevron-up';
 	import Send from '@lucide/svelte/icons/send';
 	import Shuffle from '@lucide/svelte/icons/shuffle';
-	import { formatIdr } from '#lib/format';
+	import { formatMoney } from '#lib/format';
 	import { cn } from '#lib/utils';
 	import {
+		DEFAULT_AMOUNT,
 		IDRX_MIN_AMOUNT,
+		MIN_AMOUNT,
 		MIN_EXPIRES_IN,
 		ORDER_ID_MAX,
 		blankDraft,
 		formatAmountInput,
 		newOrderId,
+		providerTakes,
+		sanitizeAmountInput,
 		validateDraft,
 		type DraftErrors,
 		type DraftField,
@@ -67,14 +71,19 @@
 
 	const touch = (field: DraftField) => (touched = { ...touched, [field]: true });
 
+	const currencyOptions = [
+		{ value: 'IDR', label: 'Rupiah (IDR)' },
+		{ value: 'MYR', label: 'Ringgit (MYR)' }
+	];
 	const productOptions = $derived([
 		{ value: '', label: 'Choose a product' },
 		...products.map((p) => ({ value: p.id, label: p.name }))
 	]);
+	// Ringgit has no Automatic choice: only the providers that take it are listed.
 	const providerOptions = $derived([
-		{ value: '', label: 'Automatic' },
+		...(draft.currency === 'IDR' ? [{ value: '', label: 'Automatic' }] : []),
 		...accounts
-			.filter((a) => a.mode === mode && a.enabled)
+			.filter((a) => a.mode === mode && a.enabled && providerTakes(a.provider, draft.currency))
 			.map((a) => ({ value: a.provider, label: a.label }))
 	]);
 
@@ -115,22 +124,34 @@
 			draft.method = '';
 	}
 
-	// The mode switch can take a selected provider out of the list; reconcile that one case.
+	function chooseCurrency(value: string) {
+		if (value !== 'IDR' && value !== 'MYR') return;
+		draft.currency = value;
+		// Each currency has its own amount format, so the amount starts again at that currency's example.
+		draft.amount = DEFAULT_AMOUNT[value];
+	}
+
+	// The mode or the currency can take the selected provider out of the list. Ringgit has no
+	// Automatic choice, so the first provider that takes it is picked instead.
 	$effect(() => {
-		if (draft.provider !== '' && !providerOptions.some((o) => o.value === draft.provider))
-			draft.provider = '';
+		const values: string[] = providerOptions.map((o) => o.value);
+		if (values.includes(draft.provider)) return;
+		const next = values[0] ?? '';
+		if (draft.provider !== next) draft.provider = next as PaymentDraft['provider'];
 	});
 
 	function onAmountInput(event: Event & { currentTarget: HTMLInputElement }) {
-		const digits = event.currentTarget.value.replace(/\D/g, '');
-		draft.amount = digits;
-		event.currentTarget.value = formatAmountInput(digits);
+		const text = sanitizeAmountInput(event.currentTarget.value, draft.currency);
+		draft.amount = text;
+		event.currentTarget.value = formatAmountInput(text, draft.currency);
 	}
 
 	const amountHelper = $derived(
-		draft.provider === 'idrx'
-			? `IDRX mints at least ${formatIdr(IDRX_MIN_AMOUNT)}.`
-			: 'Whole rupiah. Minimum Rp 1.'
+		draft.currency === 'MYR'
+			? `Ringgit with sen, e.g. 12.50. Minimum ${formatMoney(MIN_AMOUNT, 'MYR')}.`
+			: draft.provider === 'idrx'
+				? `IDRX mints at least ${formatMoney(IDRX_MIN_AMOUNT, 'IDR')}.`
+				: `Whole rupiah. Minimum ${formatMoney(MIN_AMOUNT, 'IDR')}.`
 	);
 
 	function submit(event: SubmitEvent) {
@@ -208,7 +229,9 @@
 		<FormField
 			id="pg-provider"
 			label="Provider"
-			helper="Automatic picks the first enabled account for this mode."
+			helper={draft.currency === 'MYR'
+				? 'MYR is served by PayPal and the sandbox mock only.'
+				: 'Automatic picks the first enabled account for this mode.'}
 		>
 			<SelectField
 				bind:value={() => draft.provider, chooseProvider}
@@ -231,6 +254,15 @@
 			/>
 		</FormField>
 
+		<FormField id="pg-currency" label="Currency">
+			<SelectField
+				bind:value={() => draft.currency, chooseCurrency}
+				options={currencyOptions}
+				label="Currency"
+				class="w-full"
+			/>
+		</FormField>
+
 		<FormField
 			id="pg-amount"
 			label="Amount"
@@ -242,14 +274,14 @@
 					class="pointer-events-none absolute inset-y-0 left-0 flex items-center border-r border-input pr-3 pl-3.5 text-body text-muted-foreground"
 					aria-hidden="true"
 				>
-					Rp
+					{draft.currency === 'MYR' ? 'RM' : 'Rp'}
 				</span>
 				<Input
 					id="pg-amount"
-					inputmode="numeric"
+					inputmode={draft.currency === 'MYR' ? 'decimal' : 'numeric'}
 					autocomplete="off"
 					class="tabular pl-14"
-					value={formatAmountInput(draft.amount)}
+					value={formatAmountInput(draft.amount, draft.currency)}
 					oninput={onAmountInput}
 					onblur={() => touch('amount')}
 					aria-invalid={shown('amount') ? true : undefined}

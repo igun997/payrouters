@@ -6,7 +6,7 @@
 	import JsonBlock from '#lib/components/app/json-block.svelte';
 	import { Button } from '#lib/components/ui/button';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
-	import { formatDateTime, formatIdr } from '#lib/format';
+	import { formatDateTime, formatMoney } from '#lib/format';
 	import { safeHttpUrl } from '#lib/url';
 
 	/**
@@ -45,7 +45,9 @@
 		</div>
 		<div class="flex items-center justify-between gap-3 px-4 py-2.5">
 			<dt class="text-muted-foreground">Amount</dt>
-			<dd class="tabular font-semibold whitespace-nowrap">{formatIdr(payment.amount)}</dd>
+			<dd class="tabular font-semibold whitespace-nowrap">
+				{formatMoney(payment.amount, payment.currency)}
+			</dd>
 		</div>
 		<div class="flex items-center justify-between gap-3 px-4 py-2.5">
 			<dt class="text-muted-foreground">Expires</dt>

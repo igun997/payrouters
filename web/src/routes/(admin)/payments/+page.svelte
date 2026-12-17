@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { adminApi, type PaymentsQuery } from '#lib/api/admin';
-	import type { AdminPayment, Meta, Page, Product, StatsSummary } from '#lib/api/types';
+	import type { AdminPayment, Currency, Meta, Page, Product, StatsSummary } from '#lib/api/types';
 	import { Resource } from '#lib/state/resource.svelte';
 	import { prefs } from '#lib/state/prefs.svelte';
 	import { shell } from '#lib/state/shell.svelte';
@@ -58,7 +58,25 @@
 
 	const meta = new Resource<Meta>();
 	const products = new Resource<{ data: Product[] }>();
-	const summary = new Resource<StatsSummary>();
+	type PaymentCounts = StatsSummary['payments'];
+	const CURRENCIES: Currency[] = ['IDR', 'MYR'];
+	const summary = new Resource<PaymentCounts>();
+
+	/** Adds the status counts of each currency's summary into one set. */
+	function sumPaymentCounts(parts: PaymentCounts[]): PaymentCounts {
+		const total: PaymentCounts = {
+			total: 0,
+			pending: 0,
+			paid: 0,
+			expired: 0,
+			failed: 0,
+			cancelled: 0
+		};
+		for (const part of parts) {
+			for (const key of Object.keys(total) as (keyof PaymentCounts)[]) total[key] += part[key];
+		}
+		return total;
+	}
 	const list = new Resource<Page<AdminPayment>>();
 
 	$effect(() => {
@@ -109,7 +127,8 @@
 		void list.load(() => adminApi.listPayments(current));
 	});
 
-	// Chip counts come from the summary for the same mode, range, provider and product.
+	// Chip counts come from the summary for the same mode, range, provider and product. Summaries are
+	// per currency and the list shows both, so the counts of rupiah and ringgit are added up.
 	$effect(() => {
 		const current = {
 			mode: prefs.mode,
@@ -118,11 +137,15 @@
 			provider: provider || undefined,
 			product_id: productId || undefined
 		};
-		void summary.load(() => adminApi.statsSummary(current));
+		void summary.load(() =>
+			Promise.all(
+				CURRENCIES.map((currency) => adminApi.statsSummary({ ...current, currency }))
+			).then((parts) => sumPaymentCounts(parts.map((part) => part.payments)))
+		);
 	});
 
 	const counts = $derived.by(() => {
-		const p = summary.data?.payments;
+		const p = summary.data;
 		if (!p) return {};
 		return { '': p.total, paid: p.paid, pending: p.pending, expired: p.expired, failed: p.failed };
 	});

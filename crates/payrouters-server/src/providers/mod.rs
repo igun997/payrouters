@@ -63,11 +63,22 @@ pub struct ProviderInfo {
     pub methods: Vec<Method>,
 }
 
+/// Currencies a payment can be made in. `amount` is always in the smallest unit of the currency.
+pub const CURRENCIES: [&str; 2] = ["IDR", "MYR"];
+
+/// Whether `provider` can take `currency`. Every provider takes rupiah; PayPal also charges
+/// ringgit directly (no conversion), and the sandbox simulator takes anything.
+pub fn supports_currency(provider: Provider, currency: &str) -> bool {
+    currency == "IDR" || matches!(provider, Provider::Paypal | Provider::Mock)
+}
+
 #[derive(Clone, Copy)]
 pub struct ChargeInput<'a> {
     pub payment_id: Uuid,
     pub order_id: &'a str,
     pub amount: i64,
+    /// The currency `amount` is in (`IDR` or `MYR`).
+    pub currency: &'a str,
     pub expires_at: DateTime<Utc>,
     pub description: Option<&'a str>,
     pub customer: Option<&'a Customer>,
@@ -242,12 +253,13 @@ pub trait ProviderAdapter: Send + Sync {
         body: &[u8],
     ) -> Result<ParsedWebhook, WebhookError>;
 
-    /// What the customer would be charged for `amount` rupiah when this provider converts it to
-    /// another currency; `None` when it charges rupiah.
+    /// What the customer would be charged for `amount` of `currency` when this provider converts
+    /// it to another currency; `None` when it charges the payment's own currency.
     async fn quote(
         &self,
         _ctx: &ProviderCtx<'_>,
         _amount: i64,
+        _currency: &str,
     ) -> Result<Option<Quote>, ProviderError> {
         Ok(None)
     }

@@ -596,6 +596,7 @@ mod tests {
             payment_id: Uuid::nil(),
             order_id: "INV-1",
             amount: 150_000,
+            currency: "IDR",
             expires_at: Utc::now() + chrono::Duration::hours(1),
             description: None,
             customer,

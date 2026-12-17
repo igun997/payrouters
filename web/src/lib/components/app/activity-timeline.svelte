@@ -4,7 +4,7 @@
 	import { Button } from '#lib/components/ui/button';
 	import type { AdminPayment, CashIn, Delivery, PaymentEvent } from '#lib/api/types';
 	import { fullDateTime } from '#lib/admin-view';
-	import { formatIdr } from '#lib/format';
+	import { formatMoney } from '#lib/format';
 	import { cn } from '#lib/utils';
 
 	let {
@@ -64,7 +64,7 @@
 				key: 'cash-in',
 				at: cashIn.paid_at,
 				title: 'Cash-in recorded',
-				detail: `Gross ${formatIdr(cashIn.gross_amount)} · fee ${formatIdr(cashIn.fee_amount)} · net ${formatIdr(cashIn.net_amount)}`,
+				detail: `Gross ${formatMoney(cashIn.gross_amount, cashIn.currency)} · fee ${formatMoney(cashIn.fee_amount, cashIn.currency)} · net ${formatMoney(cashIn.net_amount, cashIn.currency)}`,
 				tone: 'done'
 			});
 		}

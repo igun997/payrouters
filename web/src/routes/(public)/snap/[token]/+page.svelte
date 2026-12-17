@@ -211,7 +211,7 @@
 				onsimulate={simulate}
 			/>
 		{:else if payment.status === 'pending' && canRestart}
-			<AmountBlock amount={total} size="xl" />
+			<AmountBlock amount={total} currency={payment.currency} size="xl" />
 			<OrderMeta orderId={payment.order_id} description={payment.description} />
 			<RestartPanel
 				title={Date.parse(payment.expires_at) <= Date.now()
@@ -224,7 +224,7 @@
 				onrestart={restart}
 			/>
 		{:else if payment.status === 'pending'}
-			<AmountBlock amount={total} size="xl">
+			<AmountBlock amount={total} currency={payment.currency} size="xl">
 				{#snippet actions()}
 					<PayBefore expiresAt={payment.expires_at} />
 				{/snippet}

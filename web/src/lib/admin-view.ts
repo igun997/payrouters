@@ -1,4 +1,5 @@
 // Display helpers for the admin dashboard. English copy and Indonesian numbers, Asia/Jakarta times.
+import type { Currency } from '#lib/api/types';
 import { TZ } from '#lib/format';
 
 const PROVIDER_MARK: Record<string, string> = {
@@ -33,6 +34,10 @@ const clock = new Intl.DateTimeFormat('id-ID', {
 	timeZone: TZ
 });
 const compactIdr = new Intl.NumberFormat('id-ID', {
+	notation: 'compact',
+	maximumFractionDigits: 1
+});
+const compactRinggit = new Intl.NumberFormat('en-MY', {
 	notation: 'compact',
 	maximumFractionDigits: 1
 });
@@ -91,9 +96,9 @@ export function fullDateTime(iso: string | null | undefined): string {
 	return `${dayMonthYear.format(new Date(date.toLocaleString('en-US', { timeZone: TZ })))}, ${clock.format(date)} WIB`;
 }
 
-/** Compact rupiah for chart axes, e.g. "2,4 jt". */
-export function compactRupiah(value: number): string {
-	return compactIdr.format(value);
+/** Compact money in major units for chart axes: "2,4 jt" for rupiah, "RM 1.2K" for ringgit. */
+export function compactMoney(value: number, currency: Currency): string {
+	return currency === 'MYR' ? `RM ${compactRinggit.format(value / 100)}` : compactIdr.format(value);
 }
 
 /** Ratio to a percent with a decimal comma, e.g. 0.834 -> "83,4%". */

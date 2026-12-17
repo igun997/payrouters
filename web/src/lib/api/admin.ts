@@ -5,6 +5,7 @@ import type {
 	ApiKeyCreated,
 	BreakdownRow,
 	CashInPage,
+	Currency,
 	Delivery,
 	Me,
 	Meta,
@@ -44,6 +45,7 @@ export type PaymentsQuery = {
 
 export type StatsQuery = {
 	mode: string;
+	currency: Currency;
 	from?: string;
 	to?: string;
 	product_id?: string;

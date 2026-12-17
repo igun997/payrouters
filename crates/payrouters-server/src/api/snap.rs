@@ -78,10 +78,11 @@ async fn quote(
     provider: Provider,
     account_id: Uuid,
     amount: i64,
+    currency: &str,
 ) -> Option<Quote> {
     let record = accounts::load(state, account_id).await.ok()?;
     match providers::adapter(provider)
-        .quote(&record.ctx(state), amount)
+        .quote(&record.ctx(state), amount, currency)
         .await
     {
         Ok(quote) => quote,
@@ -101,7 +102,8 @@ async fn picker(
     provider: Provider,
 ) -> Result<(Vec<MethodInfo>, Vec<SnapCheckout>)> {
     if row.routed
-        && let Some(usable) = options::usable(state, row.product_id, row.mode()?).await?
+        && let Some(usable) =
+            options::usable(state, row.product_id, row.mode()?, &row.currency).await?
         && !usable.is_empty()
     {
         let p = options::picker(&usable);
@@ -115,7 +117,7 @@ async fn picker(
                 provider: *provider,
                 label: provider.label(),
                 quote: match account {
-                    Some(id) => quote(state, *provider, id, row.amount).await,
+                    Some(id) => quote(state, *provider, id, row.amount, &row.currency).await,
                     None => None,
                 },
             });

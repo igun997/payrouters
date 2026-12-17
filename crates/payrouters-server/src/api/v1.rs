@@ -138,10 +138,27 @@ async fn list(
     Ok(Json(ListResponse { data, next_cursor }))
 }
 
+#[derive(Debug, Deserialize)]
+struct MethodsQuery {
+    /// Only what can take this currency (`IDR` by default).
+    currency: Option<String>,
+}
+
 /// What the product can use in the key's mode: its payment options when it has any with an enabled
 /// provider account, otherwise every provider with an enabled account.
-async fn methods(State(state): State<AppState>, auth: ProductAuth) -> Result<Json<MethodCatalog>> {
-    if let Some(usable) = options::usable(&state, auth.product.id, auth.mode).await?
+async fn methods(
+    State(state): State<AppState>,
+    auth: ProductAuth,
+    ApiQuery(q): ApiQuery<MethodsQuery>,
+) -> Result<Json<MethodCatalog>> {
+    let currency = q.currency.as_deref().unwrap_or("IDR");
+    if !providers::CURRENCIES.contains(&currency) {
+        return Err(AppError::bad_request(format!(
+            "currency must be one of {}",
+            providers::CURRENCIES.join(", ")
+        )));
+    }
+    if let Some(usable) = options::usable(&state, auth.product.id, auth.mode, currency).await?
         && !usable.is_empty()
     {
         let data = options::catalog(&usable)
@@ -157,7 +174,7 @@ async fn methods(State(state): State<AppState>, auth: ProductAuth) -> Result<Jso
     let enabled = accounts::enabled_providers(&state, auth.mode).await?;
     let data = providers::PROVIDER_ORDER
         .into_iter()
-        .filter(|p| enabled.contains(p))
+        .filter(|p| enabled.contains(p) && providers::supports_currency(*p, currency))
         .map(|p| {
             let info = providers::adapter(p).info();
             ProviderMethods {

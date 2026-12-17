@@ -1,6 +1,8 @@
 // Types mirror docs/api.md (contract v1). Field names are the wire names (snake_case).
 
 export type Mode = 'sandbox' | 'live';
+/** Amounts are in the smallest unit of their currency: rupiah for IDR, sen for MYR. */
+export type Currency = 'IDR' | 'MYR';
 export type PaymentStatus = 'pending' | 'paid' | 'expired' | 'failed' | 'cancelled';
 export type Provider = 'midtrans' | 'xendit' | 'idrx' | 'mayar' | 'paypal' | 'mock';
 export type Method = 'va_bca' | 'va_bni' | 'va_bri' | 'va_mandiri' | 'va_permata' | 'qris';
@@ -54,7 +56,7 @@ export interface Payment {
 	mode: Mode;
 	livemode: boolean;
 	amount: number;
-	currency: 'IDR';
+	currency: Currency;
 	fee_amount: number | null;
 	net_amount: number | null;
 	/** Exact total the customer must transfer when the provider adds a fee on top; null = pay `amount`. */
@@ -113,7 +115,7 @@ export interface CashIn {
 	provider: Provider;
 	method: Method | null;
 	mode: Mode;
-	currency: 'IDR';
+	currency: Currency;
 	gross_amount: number;
 	fee_amount: number;
 	net_amount: number;
@@ -142,6 +144,7 @@ export interface PaymentDetail {
 export interface CreatePaymentBody {
 	order_id: string;
 	amount: number;
+	currency?: Currency;
 	provider?: Provider;
 	checkout?: Checkout;
 	method?: Method;
@@ -304,6 +307,7 @@ export interface StatsRange {
 	from: string;
 	to: string;
 	mode: Mode;
+	currency: Currency;
 }
 
 export interface StatsSummary {
@@ -366,7 +370,7 @@ export interface SnapPayment {
 	livemode: boolean;
 	amount: number;
 	payable_amount: number | null;
-	currency: 'IDR';
+	currency: Currency;
 	provider: Provider;
 	method: Method | null;
 	description: string | null;

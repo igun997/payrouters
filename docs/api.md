@@ -14,7 +14,7 @@ The SPA is served by the same binary from `WEB_DIR` (SvelteKit `adapter-static`,
 
 ## Conventions
 
-- JSON, `snake_case`. Amounts are **integer rupiah** (`amount: 150000`), `currency` is always `"IDR"`.
+- JSON, `snake_case`. Amounts are **integers in the smallest unit of the payment's currency**: rupiah (`amount: 150000`, `currency: "IDR"`, the default) or sen (`amount: 1250` = RM 12.50, `currency: "MYR"`). Only PayPal (charging ringgit directly) and the sandbox `mock` take MYR; any other provider answers `422 currency_unsupported`, and a product with payment options is served from the options whose provider can take the currency. Stats, cash-ins and the CSV export are per currency (`?currency=`, default `IDR`), because sums never mix currencies; `GET /v1/methods?currency=` lists what can take a currency.
 - Timestamps: RFC 3339 UTC strings. IDs: UUID strings.
 - **Mode**: `"sandbox"` | `"live"`. A product API key is bound to one mode (`prk_test_` → sandbox, `prk_live_` → live). Every payment, provider account, cash-in carries `mode`. Sandbox data never mixes into live stats unless asked.
 - Errors: HTTP status + body
@@ -105,12 +105,13 @@ Headers: `PayRouters-Signature: t=<unix_seconds>,v1=<hex>`, `PayRouters-Event-Id
   "provider_options": { "destination_wallet_address": "0x…", "chain_id": 8453 }
 }
 ```
-- Required: `order_id` (≤64 chars, unique per product+mode), `amount` (≥ 1). Everything else optional.
+- Required: `order_id` (≤64 chars, unique per product+mode), `amount` (≥ 1). Everything else optional, including `currency` (`IDR` default, or `MYR`; `amount` is then in sen).
 - `provider` omitted → product's `default_provider`, else the first enabled provider of that mode.
 - `checkout` default `snap`. With `snap` and no `method`, the customer picks on the snap page. With `snap` and `method`, the charge is created immediately and `instructions` is returned. With `provider`, the provider-hosted URL is returned as `instructions.type="redirect"`.
 - `expires_in` seconds, default 86400 (24 h), min 300. The payment's `expires_at` is the deadline the provider really enforces when that differs from the one asked for, and it is what the response, the Snap page and the worker use: IDRX cancels after 24 h, Midtrans QRIS and Snap links live at most 7 days, a PayPal order that is not approved within about 3 h is dead (so PayPal payments expire after at most 3 h), and a Xendit hosted session lasts at least 10 minutes. After `expires_at` the worker marks the payment `expired` (after one more check with the provider), and a customer can start it over, see `POST /snap/api/:token/restart`.
 - `items` prices must sum to `amount` if given (else 400).
 - `provider_options` is provider-specific. IDRX: `destination_wallet_address`, `chain_id` (fall back to the provider account defaults); IDRX `amount` is the IDRX to be minted (min 20000).
+- PayPal charges a `MYR` payment in ringgit as it is: no rate, no conversion, the ledger and `fee_amount` stay in sen, and the payment has no `charge` quote.
 - PayPal cannot charge rupiah, so it always charges in **USD**: `amount` stays integer IDR and the customer is charged `amount ÷ rate` US dollars, rounded up to the next cent. The rate is the ECB's daily euro reference rate (cross of IDR and USD; refused when older than 7 days) unless the provider account sets a fixed `idr_rate` (rupiah per US dollar). The Snap page shows the USD amount and the rate before the customer picks PayPal and again before the redirect. The charged currency and value, the rate and its source are in the payment's stored provider data. `currency` on the payment stays `IDR`, and `fee_amount` is the PayPal fee converted back at the same rate.
 - Response `201` = Payment. **Idempotent replay**: same `order_id` + same `amount` + same resolved provider on a still-`pending` payment → `200` with the existing payment and header `PayRouters-Idempotent-Replay: true`. Any other duplicate → `409 order_id_conflict`.
 - Sandbox keys only reach `mode=sandbox` provider accounts (Midtrans sandbox, Xendit test keys, Mayar sandbox, PayPal sandbox, `mock`). IDRX has no sandbox → `422 sandbox_unsupported`.

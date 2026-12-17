@@ -15,7 +15,7 @@
 	import SimulatorBox from './simulator-box.svelte';
 	import StatusLine from './status-line.svelte';
 	import VaInstructions from './va-instructions.svelte';
-	import { PROVIDER_LABEL, formatIdr } from '#lib/format';
+	import { PROVIDER_LABEL, formatMoney } from '#lib/format';
 	import type { Instructions, SimulateOutcome, SnapPayment } from '#lib/api/types';
 
 	let {
@@ -44,7 +44,7 @@
 
 {#if instructions.type === 'redirect'}
 	<div class="flex flex-col gap-section" data-testid="snap-instructions">
-		<AmountBlock amount={total} size="lg" />
+		<AmountBlock amount={total} currency={payment.currency} size="lg" />
 		<OrderMeta orderId={payment.order_id} description={payment.description} />
 		<PayBefore expiresAt={payment.expires_at} />
 		{#if payment.items.length > 0}
@@ -52,22 +52,23 @@
 				title="Order summary"
 				rows={payment.items.map((item) => ({
 					label: `${item.name} × ${item.quantity}`,
-					value: formatIdr(item.price * item.quantity)
+					value: formatMoney(item.price * item.quantity, payment.currency)
 				}))}
-				total={{ label: 'Total', value: formatIdr(payment.amount) }}
+				total={{ label: 'Total', value: formatMoney(payment.amount, payment.currency) }}
 			/>
 		{/if}
 		<RedirectPanel
 			url={instructions.url}
 			providerLabel={providerName}
 			amount={payment.amount}
+			currency={payment.currency}
 			charge={payment.charge}
 			auto={autoRedirect}
 		/>
 	</div>
 {:else}
 	<div class="flex flex-col gap-section" data-testid="snap-instructions">
-		<AmountBlock amount={total} size="lg">
+		<AmountBlock amount={total} currency={payment.currency} size="lg">
 			{#snippet actions()}
 				{#if instructions.type === 'virtual_account'}
 					<CopyAction
@@ -88,7 +89,7 @@
 		{#if instructions.type === 'qris'}
 			<QrisInstructions {payment} {instructions} />
 		{:else if instructions.biller_code}
-			<MandiriBill {total} {instructions} />
+			<MandiriBill {total} currency={payment.currency} {instructions} />
 		{:else}
 			<VaInstructions {payment} {instructions} {breakdown} />
 		{/if}

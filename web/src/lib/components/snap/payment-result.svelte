@@ -7,7 +7,7 @@
 	import { METHOD_LABEL } from './method-meta';
 	import type { Snippet } from 'svelte';
 	import type { SnapPayment } from '#lib/api/types';
-	import { PROVIDER_LABEL, formatDateTime, formatIdr } from '#lib/format';
+	import { PROVIDER_LABEL, formatDateTime, formatMoney } from '#lib/format';
 	import { safeHttpUrl } from '#lib/url';
 
 	let {
@@ -71,7 +71,7 @@
 	<ResultHero
 		tone={outcome.tone}
 		title={outcome.title}
-		amount={paid ? formatIdr(total) : null}
+		amount={paid ? formatMoney(total, payment.currency) : null}
 		detail={outcome.detail}
 		status={payment.status}
 	/>
@@ -79,7 +79,10 @@
 	{#if showBreakdown}
 		<BreakdownCard
 			{rows}
-			total={{ label: paid ? 'Amount paid' : 'Amount', value: formatIdr(total) }}
+			total={{
+				label: paid ? 'Amount paid' : 'Amount',
+				value: formatMoney(total, payment.currency)
+			}}
 		/>
 	{/if}
 

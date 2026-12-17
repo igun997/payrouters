@@ -10,7 +10,7 @@
 	import ErrorAlert from '#lib/components/app/error-alert.svelte';
 	import StatusBadge from '#lib/components/app/status-badge.svelte';
 	import SkeletonBlock from '#lib/components/app/skeleton-block.svelte';
-	import { formatDateTime, formatIdr } from '#lib/format';
+	import { formatDateTime, formatMoney } from '#lib/format';
 	import PaymentForm from './payment-form.svelte';
 	import ResultCard from './result-card.svelte';
 	import { buildPaymentBody, type PaymentDraft } from './draft';
@@ -151,7 +151,7 @@
 								</div>
 								<div class="flex shrink-0 flex-col items-end gap-1.5">
 									<span class="tabular text-cell font-semibold whitespace-nowrap">
-										{formatIdr(payment.amount)}
+										{formatMoney(payment.amount, payment.currency)}
 									</span>
 									<StatusBadge status={payment.status} />
 								</div>

@@ -404,7 +404,8 @@ const DEFS: &[Def] = &[
             object(
                 json!({
                     "product_id": id_prop("The product."),
-                    "amount": { "type": "integer", "minimum": 1, "description": "Rupiah. IDRX needs at least 20000." },
+                    "amount": { "type": "integer", "minimum": 1, "description": "In the smallest unit of currency: rupiah (IDR) or sen (MYR). IDRX needs at least 20000." },
+                    "currency": { "type": "string", "enum": ["IDR", "MYR"], "description": "Default IDR. MYR is charged only by PayPal (directly in ringgit) and the sandbox mock." },
                     "mode": mode_prop(),
                     "order_id": { "type": "string", "description": "Up to 64 characters, unique per product and mode. Generated when omitted." },
                     "provider": { "type": "string", "enum": ["midtrans", "xendit", "idrx", "mayar", "paypal", "mock"] },

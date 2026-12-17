@@ -9,6 +9,9 @@
 //! against what this payment asked for and is mapped back to IDR with the rate that was in force at
 //! checkout. The fee PayPal reports is converted the same way.
 //!
+//! A payment in ringgit (`currency: MYR`, `amount` in sen) is charged in MYR as it is: no rate, no
+//! conversion, and the ledger stays in sen.
+//!
 //! The payer's approval does not move money: the order must be captured. That happens when the
 //! payer returns (`/snap/api/{token}/return`), on `CHECKOUT.ORDER.APPROVED`, or when the worker
 //! polls, whichever comes first; the capture call is idempotent. Webhooks are verified with
@@ -38,8 +41,10 @@ fn base(mode: Mode) -> &'static str {
     }
 }
 
-/// The only currency charged: the rupiah is converted to USD (two decimal places).
+/// The currency a rupiah payment is converted to (two decimal places).
 const CURRENCY: &str = "USD";
+/// Currencies charged as they are, with no conversion.
+const NATIVE: [&str; 1] = ["MYR"];
 const EXPONENT: u32 = 2;
 
 /// PayPal keeps an order the payer has not approved open for about three hours (longer needs
@@ -58,6 +63,8 @@ pub(crate) struct FxConfig {
 pub(crate) enum RateSource {
     Fixed,
     Ecb(chrono::NaiveDate),
+    /// The payment's own currency: charged as it is.
+    Native,
 }
 
 /// The currency and the rupiah price of one unit of it that a payment is charged at.
@@ -97,8 +104,17 @@ impl FxConfig {
         }
     }
 
-    /// The charge rate: the account's fixed one, else the current ECB reference rate.
-    async fn resolve(&self, ctx: &ProviderCtx<'_>) -> Result<Fx, ProviderError> {
+    /// The charge for a payment in `currency`: its own currency as it is when PayPal takes it
+    /// natively, otherwise USD at the account's fixed rate, else the current ECB reference rate.
+    async fn resolve(&self, ctx: &ProviderCtx<'_>, currency: &str) -> Result<Fx, ProviderError> {
+        if let Some(native) = NATIVE.iter().find(|c| **c == currency) {
+            return Ok(Fx {
+                currency: (*native).to_string(),
+                exponent: EXPONENT,
+                rate: 0.0,
+                source: RateSource::Native,
+            });
+        }
         if let Some(rate) = self.fixed {
             return Ok(self.at(rate, RateSource::Fixed));
         }
@@ -112,12 +128,13 @@ impl RateSource {
         match self {
             RateSource::Fixed => "fixed",
             RateSource::Ecb(_) => "ecb",
+            RateSource::Native => "native",
         }
     }
 
     fn date(&self) -> Option<String> {
         match self {
-            RateSource::Fixed => None,
+            RateSource::Fixed | RateSource::Native => None,
             RateSource::Ecb(d) => Some(d.to_string()),
         }
     }
@@ -126,6 +143,7 @@ impl RateSource {
         match self {
             RateSource::Fixed => "fixed rate set on the account".to_string(),
             RateSource::Ecb(d) => format!("ECB reference rate of {d}"),
+            RateSource::Native => "charged in its own currency, no conversion".to_string(),
         }
     }
 }
@@ -144,6 +162,9 @@ impl Fx {
     /// Minor units of the charge currency for `amount` rupiah, rounded up so the merchant never
     /// receives less than it asked for.
     fn minor(&self, amount: i64) -> i64 {
+        if self.source == RateSource::Native {
+            return amount.max(1);
+        }
         let x = amount as f64 * 10f64.powi(self.exponent as i32) / self.rate;
         let nearest = x.round();
         // 162505 IDR at 16250.5 is exactly 10.00; float noise must not turn that into 10.01.
@@ -209,7 +230,8 @@ fn parse_custom_id(s: &str) -> Option<Ours> {
         currency: parts.next()?.to_string(),
         value: parts.next()?.to_string(),
     };
-    (parts.next().is_none() && ours.currency == CURRENCY).then_some(ours)
+    (parts.next().is_none() && (ours.currency == CURRENCY || NATIVE.contains(&ours.currency.as_str())))
+        .then_some(ours)
 }
 
 pub(crate) fn order_body(input: &ChargeInput<'_>, fx: &Fx) -> Value {
@@ -731,7 +753,7 @@ impl ProviderAdapter for Paypal {
         input: &ChargeInput<'_>,
     ) -> Result<ChargeOutput, ProviderError> {
         let cfg = fx_config(ctx.creds).map_err(ProviderError::Config)?;
-        let fx = cfg.resolve(ctx).await?;
+        let fx = cfg.resolve(ctx, input.currency).await?;
         let body = order_body(input, &fx);
         let reply = call(
             ctx,
@@ -768,7 +790,7 @@ impl ProviderAdapter for Paypal {
             provider_data: json!({
                 "kind": "order",
                 "charge": { "currency": charged["currency_code"], "value": charged["value"] },
-                "idr_rate": fx.rate,
+                "idr_rate": (fx.source != RateSource::Native).then_some(fx.rate),
                 "rate_source": fx.source.name(),
                 "rate_date": fx.source.date(),
             }),
@@ -821,16 +843,21 @@ impl ProviderAdapter for Paypal {
         &self,
         ctx: &ProviderCtx<'_>,
         amount: i64,
+        currency: &str,
     ) -> Result<Option<Quote>, ProviderError> {
+        // Charged in its own currency: nothing is converted, so there is nothing to quote.
+        if NATIVE.contains(&currency) {
+            return Ok(None);
+        }
         let cfg = fx_config(ctx.creds).map_err(ProviderError::Config)?;
-        Ok(Some(cfg.resolve(ctx).await?.quote(amount)))
+        Ok(Some(cfg.resolve(ctx, currency).await?.quote(amount)))
     }
 
     async fn test_connection(&self, ctx: &ProviderCtx<'_>) -> Result<String, ProviderError> {
         let cfg = fx_config(ctx.creds).map_err(ProviderError::Config)?;
         access_token(ctx, true).await?;
         // A payment is refused when no rate can be found, so prove the rate source works too.
-        let fx = cfg.resolve(ctx).await?;
+        let fx = cfg.resolve(ctx, "IDR").await?;
         let webhook = if ctx.creds.get("webhook_id").is_some() {
             "webhook ID is set"
         } else {
@@ -878,6 +905,7 @@ mod tests {
             payment_id: Uuid::parse_str(PAYMENT).unwrap(),
             order_id: "INV-1",
             amount,
+            currency: "IDR",
             expires_at: "2026-11-30T10:00:00Z".parse().unwrap(),
             description: Some("Consulting"),
             customer,
@@ -887,6 +915,74 @@ mod tests {
             snap_api_url: "https://pay.example.com/snap/api/t",
             provider_options: &Value::Null,
             method: None,
+        }
+    }
+
+    /// A payment in ringgit, charged as it is.
+    fn myr() -> Fx {
+        Fx {
+            currency: "MYR".into(),
+            exponent: EXPONENT,
+            rate: 0.0,
+            source: RateSource::Native,
+        }
+    }
+
+    #[test]
+    fn ringgit_is_charged_as_it_is_with_no_conversion() {
+        let fx = myr();
+        // 1250 sen = RM 12.50 exactly; the sen are never rounded or rescaled
+        assert_eq!(fx.value(fx.minor(1250)), "12.50");
+        assert_eq!(fx.value(fx.minor(5)), "0.05");
+        let mut i = input(None, 1250);
+        i.currency = "MYR";
+        let body = order_body(&i, &fx);
+        let unit = &body["purchase_units"][0];
+        assert_eq!(unit["amount"]["currency_code"], "MYR");
+        assert_eq!(unit["amount"]["value"], "12.50");
+        assert_eq!(
+            unit["custom_id"],
+            format!("pr:{PAYMENT}:1250:MYR:12.50").as_str()
+        );
+        let ours = parse_custom_id(unit["custom_id"].as_str().unwrap()).unwrap();
+        assert_eq!((ours.amount, ours.currency.as_str()), (1250, "MYR"));
+    }
+
+    #[test]
+    fn a_ringgit_capture_credits_sen_and_its_fee_stays_in_sen() {
+        let ours = Ours {
+            payment_id: Uuid::parse_str(PAYMENT).unwrap(),
+            amount: 1250,
+            currency: "MYR".into(),
+            value: "12.50".into(),
+        };
+        let capture = json!({
+            "status": "COMPLETED",
+            "amount": { "currency_code": "MYR", "value": "12.50" },
+            "seller_receivable_breakdown": { "paypal_fee": { "currency_code": "MYR", "value": "0.77" } },
+        });
+        let OrderState::Update(u) = paid_state(Some("ORD"), &ours, &capture) else {
+            panic!("a completed capture settles");
+        };
+        assert_eq!(u.amount, Some(1250));
+        assert_eq!(u.fee_amount, Some(77));
+        // a capture in another currency is never credited
+        let wrong = json!({
+            "status": "COMPLETED",
+            "amount": { "currency_code": "USD", "value": "12.50" },
+        });
+        let OrderState::Update(u) = paid_state(Some("ORD"), &ours, &wrong) else {
+            panic!("settles");
+        };
+        assert_eq!(u.amount, Some(-1));
+    }
+
+    #[test]
+    fn only_paypal_and_the_simulator_take_ringgit() {
+        use crate::providers::supports_currency as ok;
+        assert!(ok(Provider::Paypal, "MYR") && ok(Provider::Mock, "MYR"));
+        for p in [Provider::Midtrans, Provider::Xendit, Provider::Idrx, Provider::Mayar] {
+            assert!(!ok(p, "MYR") && ok(p, "IDR"));
         }
     }
 
