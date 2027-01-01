@@ -43,7 +43,7 @@
 </script>
 
 <article
-	class="flex flex-col gap-4 rounded-lg border bg-card p-card"
+	class="flex h-full flex-col gap-4 rounded-lg border bg-card p-card"
 	data-testid="provider-row"
 	data-provider={account.provider}
 	data-mode={account.mode}
@@ -126,7 +126,10 @@
 		{/if}
 	</div>
 
-	<footer class="flex flex-col gap-3 border-t pt-4 lg:flex-row lg:items-end lg:justify-between">
+	<!-- Pinned to the bottom, so the actions of cards in one row line up. -->
+	<footer
+		class="mt-auto flex flex-col gap-3 border-t pt-4 2xl:flex-row 2xl:items-end 2xl:justify-between"
+	>
 		<div class="flex min-w-0 flex-col gap-0.5">
 			<span class="text-helper text-muted-foreground">Fee schedule</span>
 			<span class="text-body text-foreground">

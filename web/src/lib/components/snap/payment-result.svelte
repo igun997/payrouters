@@ -67,7 +67,7 @@
 	]);
 </script>
 
-<div class="flex flex-col gap-section" data-testid="snap-result">
+<div class="flex flex-col gap-7" data-testid="snap-result">
 	<ResultHero
 		tone={outcome.tone}
 		title={outcome.title}
@@ -76,26 +76,31 @@
 		status={payment.status}
 	/>
 
-	{#if showBreakdown}
-		<BreakdownCard
-			{rows}
-			total={{
-				label: paid ? 'Amount paid' : 'Amount',
-				value: formatMoney(total, payment.currency)
-			}}
-		/>
-	{/if}
+	{#if showBreakdown || actions || payment.status === 'expired' || returnUrl}
+		<div class="flex flex-col gap-5 rounded-xl bg-background p-card" data-testid="snap-receipt">
+			{#if showBreakdown}
+				<BreakdownCard
+					flat
+					{rows}
+					total={{
+						label: paid ? 'Amount paid' : 'Amount',
+						value: formatMoney(total, payment.currency)
+					}}
+				/>
+			{/if}
 
-	{@render actions?.()}
+			{@render actions?.()}
 
-	{#if payment.status === 'expired'}
-		<Banner tone="info" title="Already transferred?">
-			Banks can take a few minutes to confirm. Keep your transfer receipt and send the order ID {payment.order_id}
-			to {merchantName}.
-		</Banner>
-	{/if}
+			{#if payment.status === 'expired'}
+				<Banner tone="info" title="Already transferred?">
+					Banks can take a few minutes to confirm. Keep your transfer receipt and send the order ID {payment.order_id}
+					to {merchantName}.
+				</Banner>
+			{/if}
 
-	{#if returnUrl}
-		<ReturnAction url={returnUrl} label={`Back to ${merchantName}`} auto={!restartable} />
+			{#if returnUrl}
+				<ReturnAction url={returnUrl} label={`Back to ${merchantName}`} auto={!restartable} />
+			{/if}
+		</div>
 	{/if}
 </div>

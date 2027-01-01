@@ -1,6 +1,7 @@
 <script lang="ts">
 	/* One provider's hosted checkout (the provider's own page) in the choose-how-to-pay list. */
 	import { providerMark } from '#lib/admin-view';
+	import MarkTile from './mark-tile.svelte';
 	import PayRow from './pay-row.svelte';
 	import { chargeAmount, chargeRate } from '#lib/charge';
 	import type { Provider, SnapCheckout } from '#lib/api/types';
@@ -37,11 +38,6 @@
 	onclick={() => onpick(checkout.provider)}
 >
 	{#snippet leading()}
-		<span
-			class="flex size-11 shrink-0 items-center justify-center rounded-md bg-secondary text-label font-semibold text-foreground"
-			aria-hidden="true"
-		>
-			{providerMark(checkout.provider)}
-		</span>
+		<MarkTile morph={state === 'connecting'}>{providerMark(checkout.provider)}</MarkTile>
 	{/snippet}
 </PayRow>

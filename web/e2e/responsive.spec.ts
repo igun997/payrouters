@@ -7,6 +7,7 @@ import { newSnapPayment } from './support/snap-helpers';
 
 // Type scale per viewport, in VIEWPORTS order (320, 390, 768, 1024, 1366). Source: docs/design.md section 2.
 const STAT = [22, 24, 24, 24, 24];
+const CARD_TITLE = [16, 16, 18, 18, 18];
 const PAGE_TITLE = [20, 22, 24, 24, 24];
 const RESULT_TITLE = [24, 28, 28, 28, 28];
 const AMOUNT_XL = [36, 44, 44, 44, 44];
@@ -99,7 +100,11 @@ const SCENARIOS: Scenario[] = [
 		ready: '[data-testid="kpi-conversion"]',
 		fonts: [
 			PAGE_TITLE_CHECK,
-			{ what: 'stat figure', target: '[data-testid="kpi-conversion"] .text-stat', sizes: STAT }
+			{
+				what: 'conversion figure',
+				target: '[data-testid="kpi-conversion"] .text-card-title',
+				sizes: CARD_TITLE
+			}
 		]
 	},
 	{

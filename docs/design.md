@@ -17,9 +17,9 @@ Layout switches (these need Tailwind prefixes, everything else is variable-drive
 - Sidebar: none below md (bottom tab bar, 5 tabs), 72px icon rail at md (768-1023), 248px from lg.
 - Tables: card lists below md, real tables from md. At md the Provider-and-method column folds under Product.
 - Dialogs: bottom sheet below sm (640), centred 480 (forms) or 560 (provider forms) from sm. Forms with 4+ fields on phones are full screens with a sticky action bar. Dialog bodies scroll between a fixed header and footer (`max-h-[70svh]`).
-- Snap: full-bleed phone layout below 640; from 640 a centred 480 card on the page background with a slim brand strip.
-- Dashboard stat rows: 4 columns only from xl (1280); 1 or 2 columns below lg; **2 columns at md and lg** because "Rp 48.250.000" at 24px needs about 182px and a 4-column card at 1024 only has about 130px. Amounts never wrap onto a second line ("Rp" alone on a line is a defect): if an amount does not fit, reduce columns, not the font.
-- Overview chart row: 2/3 + 1/3 (`grid-cols-[1fr_380px]`) at xl, stacked with provider tiles at lg, stacked at md and below.
+- Snap: below lg the order sits on the green ground and a sheet with rounded top corners fills the rest (content column 480 from 640); from lg two panes, order left (sticky) and sheet right. Results are one centred column on the ground.
+- Overview figures: 2 columns below lg, 4 from lg, at card-title size. Amounts never wrap onto a second line ("Rp" alone on a line is a defect): if an amount does not fit, reduce columns, not the font.
+- Overview: main column + 380px side column (`grid-cols-[1fr_380px]`) at xl, stacked with provider tiles at lg, stacked at md and below.
 - Content column: `2xl:mx-auto 2xl:max-w-[1280px]`.
 
 ## 2. Type, spacing and size scale (breakpoint level)
@@ -230,6 +230,8 @@ Where the code and an artboard disagree, this section is the source of truth. Th
 - Phones: pages reached from More (Products, Webhooks, Playground) show a back button that reopens More instead of the brand tile. `PageHeader` takes `phoneTitle` (Providers, Playground), `phoneHeading` and `phoneDescription` for the intro line that the top bar hides on phones. The document title keeps the full title.
 - Toasts are bottom centre on desktop and above the tab bar on phones. The artboard `Dashboard Toasts 1366` shows top right; the code does not follow it.
 - Dark mode is derived from the tokens, not designed.
+- The sidebar groups its items: Money (Overview, Payments, Cash-ins), Setup (Products, Providers), Developers (Webhooks, Playground, API docs, Integrations). The icon rail separates the groups with a line. More uses the same group names.
+- Tables: from lg the first and last cells use the card padding, so a table lines up with the heading above it (12px at md). The whole row opens the payment (the order ID is the link).
 
 ### Data and loading
 
@@ -240,11 +242,14 @@ Where the code and an artboard disagree, this section is the source of truth. Th
 
 ### Per screen
 
-- Overview: Recent payments sit inside one card (`DataList` `bare`). The chart shows three date labels on phones and a dashed baseline with the first and last date when empty. The "Days follow Asia/Jakarta" note is hidden on phones. Stat figures stay 24/30; 2 columns at md and lg, 4 from xl.
+- Overview: one performance card replaces the four equal stat cards and the phone's dark hero. Net received is the only large figure (amount-lg); gross, fees, conversion and waiting payments follow at card-title size (2 columns, 4 from lg); the chart under them shows net per day. Needs attention lists failed deliveries and rejected, failed or unmatched provider events of the last 7 days, a mode without an enabled provider and products without a webhook URL; each row opens the page with the filter set (`/webhooks?tab=outbound&status=failed`). The card is always rendered. From xl it sits in a 380px side column with By provider; below xl the order is money, problems, providers, latest payments. The chart shows three date labels on phones and a dashed baseline with the first and last date when empty.
 - Payments and Cash-ins: the pager is the footer of the list card, also when a filter matches nothing (`Page 1 · 0 shown`). Previous and Next have no icons, and a disabled one is a flat grey fill. The Created cell is two lines below lg, the row chevron shows from md, and phone cards have no provider mark and wrap their text. With no payments at all the filters and chips are hidden and the empty card fills the page height. Cash-in fee reads `− 1.050` in the table.
 - Payment detail: below xl one column in the order summary, ledger, activity, then instructions, Snap link, simulator and metadata. From xl two columns.
 - Webhooks: underline tabs from md, a segmented control with short labels (Inbound, Outbound) on phones; the accessible names stay `Inbound events` and `Outbound deliveries`. Inbound shows Verified, Payment and Error as separate columns from lg (merged under Outcome at md). Outbound shows Attempts and Next attempt as separate columns from lg. Phone filters are compact pills.
-- Products: below lg a card is one column in this order: avatar and name, default provider, webhook URL, created date, the API keys box, then Edit, API keys and the overflow menu. The API keys button toggles the same box. At 320 the keys are always listed and the API keys button and the disclosure toggle are gone; the intro line is a count (`3 products · 4 API keys in sandbox`). The empty state is a centred narrow checklist; the header keeps its New product button.
+- Products: below lg a card is one column in this order: avatar and name, webhook URL, payment options (or the provider used without any), created date, the API keys box, then Edit, API keys and the overflow menu. The API keys button toggles the same box, which names the active keys per mode (`1 sandbox, 1 live`). With several products every box starts closed; a lone product starts open on desktop. Rotate secret is in the overflow menu and the edit dialog only. At 320 the keys are always listed and the API keys button and the disclosure toggle are gone; the intro line is a count (`3 products · 4 API keys in sandbox`). The empty state is a centred narrow checklist; the header keeps its New product button.
+- Snap: two surfaces. The ground (`--ground`, the same deep green in both themes) holds the merchant, amount, order and time left; `.snap-ground` re-points the tokens there. The sheet holds the next step. PayRouters signs the footer only; the back button shows below 640 only.
+- Snap methods: QRIS is a full-width row, banks are a grid of logo tiles (2 columns on phones, 3 from 640), provider checkouts are rows. Every option is its own card with a gap. Results show the outcome on the ground and one receipt card with the way back.
+- Snap motion: a change of step is a view transition. The amount and the logo of the chosen method travel to their new place and the sheet content fades in. Polls that do not change the step never move the page. With reduced motion, or without browser support, the new step just appears.
 - Providers: phone cards use a dark avatar, put the mode chip and the enabled switch on one row, box the credentials, and order the buttons Test then Edit (both outline).
 - Playground: the first product is preselected. Mode is read-only and follows the top bar switch (the 390 artboard shows a selector). Checkout uses two radio cards.
 - More: Data mode is a full-width rounded segmented control; Theme is a select row. It shows no token tail, host or version.

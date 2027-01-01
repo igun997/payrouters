@@ -23,10 +23,7 @@
 	} = $props();
 </script>
 
-<section
-	class="flex flex-col gap-4 rounded-lg border border-border bg-card p-card"
-	data-testid="snap-restart-panel"
->
+<section class="flex flex-col gap-4" data-testid="snap-restart-panel">
 	<div class="flex flex-col gap-1">
 		<h2 class="text-card-title font-semibold">{title}</h2>
 		<p class="text-body text-muted-foreground">{detail}</p>

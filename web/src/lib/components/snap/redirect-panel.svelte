@@ -6,6 +6,7 @@
 	 * currency (`charge`, PayPal's US dollars) the converted amount and rate are shown and the
 	 * customer moves on by the button only: two seconds is too short to read what they will pay.
 	 */
+	import MarkTile from './mark-tile.svelte';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import { Button } from '#lib/components/ui/button';
 	import { navigateTo } from '#lib/url';
@@ -18,6 +19,7 @@
 	let {
 		url,
 		providerLabel,
+		mark,
 		amount,
 		currency,
 		charge = null,
@@ -25,6 +27,8 @@
 	}: {
 		url: string;
 		providerLabel: string;
+		/** Two-letter mark of the provider, as in the method list. */
+		mark: string;
 		/** The order total, in `currency`. */
 		amount: number;
 		currency: Currency;
@@ -49,19 +53,17 @@
 	const elapsed = $derived(((SECONDS - left) / SECONDS) * 100);
 </script>
 
-<section
-	class="flex flex-col gap-4 rounded-lg border border-border bg-card p-card"
-	data-testid="snap-redirect"
->
+<section class="flex flex-col gap-5" data-testid="snap-redirect">
+	<MarkTile morph>{mark}</MarkTile>
 	<div class="flex flex-col gap-1">
-		<h2 class="text-card-title font-semibold">You will finish this payment on {providerLabel}</h2>
+		<h1 class="text-page-title font-extrabold">You will finish this payment on {providerLabel}</h1>
 		<p class="text-body text-muted-foreground">
 			{providerLabel} shows its payment options on its secure page.
 		</p>
 	</div>
 	{#if charge}
 		<div
-			class="flex flex-col gap-1 rounded-md bg-secondary p-3"
+			class="flex flex-col gap-1 rounded-lg border border-border bg-card p-card"
 			data-testid="snap-charge"
 			data-currency={charge.currency}
 		>
@@ -88,8 +90,8 @@
 			</p>
 			<div class="h-1 overflow-hidden rounded-full bg-secondary" aria-hidden="true">
 				<div
-					class="h-full rounded-full bg-primary transition-[width] duration-1000 ease-linear"
-					style="width: {elapsed}%"
+					class="h-full origin-left rounded-full bg-primary transition-transform duration-1000 ease-linear"
+					style="transform: scaleX({elapsed / 100})"
 				></div>
 			</div>
 		</div>

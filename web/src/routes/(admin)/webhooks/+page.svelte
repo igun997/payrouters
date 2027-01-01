@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { adminApi } from '#lib/api/admin';
 	import { errorMessage } from '#lib/api/client';
 	import type {
@@ -35,14 +36,27 @@
 	const inbox = new PagedList<WebhookEvent>();
 	const outbox = new PagedList<Delivery>();
 
-	let tab = $state<'inbound' | 'outbound'>('inbound');
+	// The Overview links here with the tab and filter already set (?tab=outbound&status=failed).
+	const linked = page.url.searchParams;
+	const OUTCOMES: readonly string[] = ['applied', 'noop', 'unmatched', 'rejected', 'error'];
+	const STATUSES: readonly string[] = ['pending', 'delivered', 'failed'];
+	const linkedOutcome = linked.get('outcome') ?? '';
+	const linkedStatus = linked.get('status') ?? '';
+
+	let tab = $state<'inbound' | 'outbound'>(
+		linked.get('tab') === 'outbound' ? 'outbound' : 'inbound'
+	);
 
 	// Inbound filters
 	let accountId = $state('');
-	let outcome = $state<WebhookOutcome | ''>('');
+	let outcome = $state<WebhookOutcome | ''>(
+		OUTCOMES.includes(linkedOutcome) ? (linkedOutcome as WebhookOutcome) : ''
+	);
 	// Outbound filters
 	let productId = $state('');
-	let deliveryStatus = $state<DeliveryStatus | ''>('');
+	let deliveryStatus = $state<DeliveryStatus | ''>(
+		STATUSES.includes(linkedStatus) ? (linkedStatus as DeliveryStatus) : ''
+	);
 
 	let expandedEvents = $state<Record<string, boolean>>({});
 	let expandedDeliveries = $state<Record<string, boolean>>({});

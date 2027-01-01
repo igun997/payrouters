@@ -1,9 +1,9 @@
 <script lang="ts">
-	/* One standard payment method (QRIS or a bank virtual account) in the choose-how-to-pay list. */
+	/* QRIS in the choose-how-to-pay list. Banks are MethodTile. */
 	import QrCode from '@lucide/svelte/icons/qr-code';
-	import BankTile from './bank-tile.svelte';
+	import MarkTile from './mark-tile.svelte';
 	import PayRow from './pay-row.svelte';
-	import { bankBadge, methodShortName } from './method-meta';
+	import { methodShortName } from './method-meta';
 	import type { Method, SnapMethod } from '#lib/api/types';
 
 	let {
@@ -19,12 +19,10 @@
 		onpick: (code: Method) => void;
 	} = $props();
 
-	const isQris = $derived(method.group === 'qris');
-	const badge = $derived(isQris ? '' : bankBadge(method.code.replace(/^va_/, '')));
 	const sub = $derived.by(() => {
 		if (state === 'connecting') return `Connecting to ${methodShortName(method.code)}…`;
 		if (state === 'error') return 'Could not start this payment. Try again.';
-		return isQris ? 'Any e-wallet or m-banking app' : null;
+		return 'Any e-wallet or m-banking app';
 	});
 </script>
 
@@ -37,15 +35,6 @@
 	onclick={() => onpick(method.code)}
 >
 	{#snippet leading()}
-		{#if isQris}
-			<span
-				class="flex size-11 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground"
-				aria-hidden="true"
-			>
-				<QrCode class="size-5" />
-			</span>
-		{:else}
-			<BankTile text={badge} code={method.code} />
-		{/if}
+		<MarkTile tone="primary" morph={state === 'connecting'}><QrCode class="size-5" /></MarkTile>
 	{/snippet}
 </PayRow>

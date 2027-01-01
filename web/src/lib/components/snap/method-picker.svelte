@@ -1,11 +1,13 @@
 <script lang="ts">
 	/*
-	 * Choose-how-to-pay state: QRIS first, then bank transfer rows, then the provider's own checkout
+	 * Choose-how-to-pay state: QRIS first, then a grid of banks, then the provider's own checkout
 	 * pages. The page owns the request; this only renders.
 	 */
 	import CheckoutRow from './checkout-row.svelte';
 	import MethodRow from './method-row.svelte';
+	import MethodTile from './method-tile.svelte';
 	import { choiceKey } from './method-meta';
+	import { cn } from '#lib/utils';
 	import type { Method, PayChoice, Provider, SnapCheckout, SnapMethod } from '#lib/api/types';
 
 	let {
@@ -24,12 +26,8 @@
 		onpick: (choice: PayChoice) => void;
 	} = $props();
 
-	const groups = $derived(
-		[
-			{ title: 'Scan to pay', items: methods.filter((m) => m.group === 'qris') },
-			{ title: 'Bank transfer', items: methods.filter((m) => m.group === 'virtual_account') }
-		].filter((group) => group.items.length > 0)
-	);
+	const qris = $derived(methods.filter((m) => m.group === 'qris'));
+	const banks = $derived(methods.filter((m) => m.group === 'virtual_account'));
 
 	function rowState(key: string) {
 		if (connecting === key) return 'connecting' as const;
@@ -38,22 +36,35 @@
 	}
 </script>
 
-<section class="flex flex-col gap-section" data-testid="snap-methods">
+<section class="flex flex-col gap-6" data-testid="snap-methods">
 	<header class="flex flex-col gap-1">
 		<h1 class="text-page-title font-extrabold">Choose how to pay</h1>
-		<p class="text-body text-muted-foreground">
-			You will see the account, QR code or provider page on the next step
-		</p>
+		<p class="text-body text-muted-foreground">The account number or QR code comes next.</p>
 	</header>
 
-	{#each groups as group (group.title)}
-		<div class="flex flex-col gap-3 sm:gap-2">
-			<h2 class="text-micro text-muted-foreground">{group.title}</h2>
-			<ul class="flex flex-col gap-3 sm:gap-2">
-				{#each group.items as method (method.code)}
-					<li class="overflow-hidden rounded-lg border border-border bg-card">
-						<MethodRow
+	{#if qris.length > 0}
+		<div class="flex flex-col gap-2.5">
+			<h2 class="text-label font-semibold text-muted-foreground">Scan to pay</h2>
+			{#each qris as method (method.code)}
+				<MethodRow
+					{method}
+					state={rowState(choiceKey({ method: method.code }))}
+					disabled={connecting !== null}
+					onpick={(code: Method) => onpick({ method: code })}
+				/>
+			{/each}
+		</div>
+	{/if}
+
+	{#if banks.length > 0}
+		<div class="flex flex-col gap-2.5">
+			<h2 class="text-label font-semibold text-muted-foreground">Bank transfer</h2>
+			<ul class={cn('grid grid-cols-2 gap-2.5', banks.length > 2 && 'sm:grid-cols-3')}>
+				{#each banks as method, index (method.code)}
+					<li class={cn('last:odd:col-span-2', banks.length > 2 && 'sm:last:odd:col-span-1')}>
+						<MethodTile
 							{method}
+							wide={index === banks.length - 1 && index % 2 === 0}
 							state={rowState(choiceKey({ method: method.code }))}
 							disabled={connecting !== null}
 							onpick={(code: Method) => onpick({ method: code })}
@@ -62,14 +73,14 @@
 				{/each}
 			</ul>
 		</div>
-	{/each}
+	{/if}
 
 	{#if checkouts.length > 0}
-		<div class="flex flex-col gap-3 sm:gap-2" data-testid="snap-checkouts">
-			<h2 class="text-micro text-muted-foreground">Provider checkout</h2>
-			<ul class="flex flex-col gap-3 sm:gap-2">
+		<div class="flex flex-col gap-2.5" data-testid="snap-checkouts">
+			<h2 class="text-label font-semibold text-muted-foreground">Other ways to pay</h2>
+			<ul class="flex flex-col gap-2.5">
 				{#each checkouts as checkout (checkout.provider)}
-					<li class="overflow-hidden rounded-lg border border-border bg-card">
+					<li>
 						<CheckoutRow
 							{checkout}
 							state={rowState(choiceKey({ provider: checkout.provider }))}
@@ -82,7 +93,7 @@
 		</div>
 	{/if}
 
-	{#if groups.length === 0 && checkouts.length === 0}
+	{#if methods.length === 0 && checkouts.length === 0}
 		<p class="py-4 text-center text-body text-muted-foreground">
 			No payment methods are available for this order right now.
 		</p>

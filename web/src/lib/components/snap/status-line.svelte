@@ -1,5 +1,5 @@
 <script lang="ts">
-	/* Waiting-for-payment line. Sticky to the bottom on phones, in flow from 640. */
+	/* Waiting-for-payment line. Sticky to the bottom of the sheet, so it stays in view over long guides. */
 	let { title, hint }: { title: string; hint: string } = $props();
 </script>
 
@@ -8,7 +8,7 @@
 	data-status="pending"
 	role="status"
 	aria-live="polite"
-	class="sticky bottom-0 z-10 -mx-page flex items-center gap-3 border-t border-border bg-background px-page pt-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:pt-0 sm:pb-0"
+	class="sticky bottom-0 z-10 -mx-page mt-auto flex items-center gap-3 border-t border-border bg-background px-page pt-3 pb-[max(12px,env(safe-area-inset-bottom))]"
 >
 	<span class="relative flex size-3 shrink-0" aria-hidden="true">
 		<span

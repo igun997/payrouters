@@ -47,10 +47,10 @@
 	<Table.Cell class="whitespace-normal text-muted-foreground">
 		{listDateTime(row.paid_at)}
 	</Table.Cell>
-	<Table.Cell>
+	<Table.Cell class="min-w-30 whitespace-normal">
 		<a
 			href={resolve('/(admin)/payments/[id]', { id: row.payment_id })}
-			class="text-mono-id font-mono font-medium underline-offset-4 hover:underline"
+			class="text-mono-id font-mono font-medium break-all underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
 		>
 			{row.order_id}
 		</a>

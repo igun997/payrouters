@@ -4,7 +4,6 @@
 	 * warning replace the generic notice and the how-to-pay list, as in the design.
 	 */
 	import Banner from '#lib/components/app/banner.svelte';
-	import { Separator } from '#lib/components/ui/separator';
 	import BankTile from './bank-tile.svelte';
 	import BreakdownCard from './breakdown-card.svelte';
 	import CopyAction from './copy-action.svelte';
@@ -29,23 +28,19 @@
 	const fee = $derived(total - payment.amount);
 </script>
 
-<section
-	class="flex flex-col gap-4 rounded-lg border border-border bg-card p-card"
-	data-testid="snap-va"
->
+<section class="flex flex-col gap-4" data-testid="snap-va">
 	<div class="flex items-center gap-3">
-		<BankTile text={bankBadge(instructions.bank)} code={instructions.bank} />
+		<BankTile text={bankBadge(instructions.bank)} code={instructions.bank} morph />
 		<div class="flex min-w-0 flex-col">
-			<p class="text-card-title font-semibold">{bankName(instructions.bank)}</p>
+			<h1 class="text-page-title font-extrabold">{bankName(instructions.bank)}</h1>
 			<p class="text-helper text-muted-foreground">Bank transfer</p>
 		</div>
 	</div>
-	<Separator />
-	<div class="flex flex-col gap-2">
+	<div class="flex flex-col gap-3 rounded-lg border border-border bg-card p-card">
 		<span class="text-helper text-muted-foreground">Account number</span>
 		<p
 			data-testid="snap-account-number"
-			class="flex flex-wrap gap-x-2.5 text-mono-va font-mono font-semibold text-foreground"
+			class="-mt-2 flex flex-wrap gap-x-2.5 text-mono-va font-mono font-semibold text-foreground"
 		>
 			{#each groups as group, index (index)}<span class="whitespace-nowrap">{group}</span>{/each}
 		</p>
@@ -59,13 +54,13 @@
 			class="w-full"
 			testid="snap-copy-account"
 		/>
+		{#if instructions.account_name}
+			<div class="flex items-center justify-between gap-3">
+				<span class="text-helper text-muted-foreground">Account name</span>
+				<span class="text-right text-label font-semibold">{instructions.account_name}</span>
+			</div>
+		{/if}
 	</div>
-	{#if instructions.account_name}
-		<div class="flex items-center justify-between gap-3">
-			<span class="text-helper text-muted-foreground">Account name</span>
-			<span class="text-right text-label font-semibold">{instructions.account_name}</span>
-		</div>
-	{/if}
 </section>
 
 {#if breakdown}

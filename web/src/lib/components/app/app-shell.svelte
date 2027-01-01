@@ -8,7 +8,7 @@
 	import AppShellTabBar from './app-shell-tabbar.svelte';
 	import AppShellMore from './app-shell-more.svelte';
 	import LiveBanner from './live-banner.svelte';
-	import { sidebarNav, tabNav, isActive, overviewHref } from './app-shell-nav';
+	import { navGroups, sidebarNav, tabNav, isActive, overviewHref } from './app-shell-nav';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import { cn } from '#lib/utils';
 
@@ -51,27 +51,46 @@
 				<span class="text-helper text-muted-foreground">Admin dashboard</span>
 			</div>
 		</div>
-		<p class="hidden px-5 pt-3 pb-2 text-micro text-muted-foreground lg:block">Dashboard</p>
-		<nav aria-label="Sections" class="flex flex-1 flex-col gap-1 overflow-y-auto px-3">
+		<nav
+			aria-label="Sections"
+			class="flex flex-1 flex-col gap-3 overflow-y-auto px-3 pt-2 lg:gap-5"
+		>
 			<!-- eslint-disable svelte/no-navigation-without-resolve -- hrefs come from app-shell-nav.ts, already resolved -->
-			{#each sidebarNav as item (item.href)}
-				{@const active = isActive(path, item.href)}
-				{@const Icon = item.icon}
-				<a
-					href={item.href}
-					aria-label={item.label}
-					title={item.label}
-					aria-current={active ? 'page' : undefined}
+			{#each navGroups as group, i (group.label)}
+				<div
+					role="group"
+					aria-label={group.label}
 					class={cn(
-						'flex h-11 items-center gap-3 rounded-md px-3 text-label transition-colors md:justify-center lg:justify-start',
-						active
-							? 'bg-sidebar-accent font-semibold text-foreground'
-							: 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground'
+						'flex flex-col gap-0.5',
+						i > 0 && 'border-t border-sidebar-border pt-3 lg:border-t-0 lg:pt-0'
 					)}
 				>
-					<Icon class="size-5 shrink-0" />
-					<span class="hidden lg:inline">{item.label}</span>
-				</a>
+					<p
+						class="hidden px-3 pb-1.5 text-helper font-medium text-muted-foreground lg:block"
+						aria-hidden="true"
+					>
+						{group.label}
+					</p>
+					{#each group.items as item (item.href)}
+						{@const active = isActive(path, item.href)}
+						{@const Icon = item.icon}
+						<a
+							href={item.href}
+							aria-label={item.label}
+							title={item.label}
+							aria-current={active ? 'page' : undefined}
+							class={cn(
+								'flex h-11 items-center gap-3 rounded-md px-3 text-label transition-colors md:justify-center lg:justify-start',
+								active
+									? 'bg-sidebar-accent text-foreground'
+									: 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground'
+							)}
+						>
+							<Icon class="size-5 shrink-0" />
+							<span class="hidden lg:inline">{item.label}</span>
+						</a>
+					{/each}
+				</div>
 			{/each}
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</nav>

@@ -20,13 +20,15 @@
 	let { onclose, onsignout }: { onclose: () => void; onsignout: () => void } = $props();
 
 	type Row = { href: string; label: string; hint: string; icon: typeof Package };
-	const manage: Row[] = [
+	const setup: Row[] = [
 		{
 			href: resolve('/(admin)/products'),
 			label: 'Products',
-			hint: 'API keys and webhook secrets',
+			hint: 'API keys, payment options and webhook URL',
 			icon: Package
-		},
+		}
+	];
+	const developers: Row[] = [
 		{
 			href: resolve('/(admin)/webhooks'),
 			label: 'Webhooks',
@@ -88,35 +90,39 @@
 			</div>
 		</section>
 
-		<section class="flex flex-col gap-2">
-			<p class="text-micro text-muted-foreground">Manage</p>
-			<ul class="flex flex-col overflow-hidden rounded-lg border border-border bg-card">
-				{#each manage as row, i (row.href)}
-					{@const Icon = row.icon}
-					<li class={i > 0 ? 'border-t border-border' : ''}>
-						<a
-							href={row.href}
-							class="flex min-h-touch items-center gap-3 px-card py-3.5"
-							onclick={onclose}
-						>
-							<span
-								class="flex size-9 shrink-0 items-center justify-center rounded-md bg-secondary"
+		{#each [{ label: 'Setup', rows: setup }, { label: 'Developers', rows: developers }] as group (group.label)}
+			<section class="flex flex-col gap-2">
+				<h2 class="text-helper font-medium text-muted-foreground">{group.label}</h2>
+				<ul class="flex flex-col overflow-hidden rounded-lg border border-border bg-card">
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- hrefs are resolved in the lists above -->
+					{#each group.rows as row, i (row.href)}
+						{@const Icon = row.icon}
+						<li class={i > 0 ? 'border-t border-border' : ''}>
+							<a
+								href={row.href}
+								class="flex min-h-touch items-center gap-3 px-card py-3.5"
+								onclick={onclose}
 							>
-								<Icon class="size-4" />
-							</span>
-							<span class="flex min-w-0 flex-1 flex-col">
-								<span class="text-card-title">{row.label}</span>
-								<span class="text-helper text-muted-foreground">{row.hint}</span>
-							</span>
-							<ChevronRight class="size-4 text-muted-foreground" />
-						</a>
-					</li>
-				{/each}
-			</ul>
-		</section>
+								<span
+									class="flex size-9 shrink-0 items-center justify-center rounded-md bg-secondary"
+								>
+									<Icon class="size-4" />
+								</span>
+								<span class="flex min-w-0 flex-1 flex-col">
+									<span class="text-card-title">{row.label}</span>
+									<span class="text-helper text-muted-foreground">{row.hint}</span>
+								</span>
+								<ChevronRight class="size-4 text-muted-foreground" />
+							</a>
+						</li>
+					{/each}
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
+				</ul>
+			</section>
+		{/each}
 
 		<section class="flex flex-col gap-2">
-			<p class="text-micro text-muted-foreground">Preferences</p>
+			<h2 class="text-helper font-medium text-muted-foreground">Preferences</h2>
 			<div
 				class="flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border bg-card"
 			>

@@ -7,7 +7,18 @@
 	import { cn } from '#lib/utils';
 	import { logoCode } from './method-meta';
 
-	let { text, code, class: className }: { text: string; code?: string; class?: string } = $props();
+	let {
+		text,
+		code,
+		morph = false,
+		class: className
+	}: {
+		text: string;
+		code?: string;
+		/** Carries the tile across a Snap step change. Only one tile on the page may set it. */
+		morph?: boolean;
+		class?: string;
+	} = $props();
 
 	const logo = $derived(code ? logoCode(code) : null);
 	let loaded = $state(false);
@@ -23,6 +34,7 @@
 <span
 	class={cn(
 		'relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-md bg-secondary text-label font-semibold text-foreground',
+		morph && 'snap-vt-method',
 		className
 	)}
 	aria-hidden="true"

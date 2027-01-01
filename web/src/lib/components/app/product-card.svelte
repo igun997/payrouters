@@ -2,7 +2,8 @@
 	/**
 	 * One product: identity and actions on top, then what it is wired to (the webhook URL and the
 	 * payment options, with a button to edit them where they are shown), then the API keys as a
-	 * disclosure (the table is `ApiKeyTable`), so keys stay with their product.
+	 * disclosure (the table is `ApiKeyTable`), so keys stay with their product. Rotating the secret
+	 * and archiving are rare and disruptive, so they sit in the overflow menu.
 	 * From lg the identity and the actions share a row and the details sit in two columns; below lg
 	 * everything is one column: identity, details, keys box, then Edit / API keys.
 	 */
@@ -36,8 +37,8 @@
 		onRevoke
 	}: {
 		product: Product;
-		/** Human label of the default provider, or "No default". */
-		providerLabel: string;
+		/** Human label of the default provider; null when the product has none. */
+		providerLabel: string | null;
 		/** Provider id → label, for the payment options. */
 		providers: Record<string, string>;
 		/** Method code → label, for the payment options. */
@@ -63,7 +64,16 @@
 			.slice(0, 2)
 			.toUpperCase()
 	);
-	const activeKeys = $derived(product.api_keys.filter((k) => !k.revoked_at).length);
+	/** Active keys per mode, e.g. "1 sandbox, 1 live": shows at a glance if a product can go live. */
+	const keySummary = $derived.by(() => {
+		const active = product.api_keys.filter((k) => !k.revoked_at);
+		if (active.length === 0) return 'None active';
+		const live = active.filter((k) => k.mode === 'live').length;
+		const parts = [];
+		if (active.length > live) parts.push(`${active.length - live} sandbox`);
+		if (live > 0) parts.push(`${live} live`);
+		return parts.join(', ');
+	});
 	const keysId = $derived(`product-${product.id}-keys`);
 	const configured = $derived(product.payment_options.length > 0);
 
@@ -82,7 +92,7 @@
 	data-product-slug={product.slug}
 >
 	<div
-		class="flex flex-col gap-5 p-card max-lg:contents lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-6"
+		class="flex flex-col gap-4 p-card max-lg:contents lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-6"
 	>
 		<div class="flex min-w-0 items-center gap-3 max-lg:order-1">
 			<span
@@ -100,39 +110,40 @@
 		</div>
 
 		<div
-			class="grid min-w-0 gap-5 max-lg:order-1 lg:col-span-2 lg:row-start-2 lg:grid-cols-2 lg:gap-8"
+			class="grid min-w-0 gap-4 max-lg:order-1 lg:col-span-2 lg:row-start-2 lg:grid-cols-2 lg:gap-8"
 		>
-			<div class="flex min-w-0 flex-col gap-2">
-				<span class="flex min-h-9 items-center text-helper text-muted-foreground">Webhook URL</span>
+			<div class="flex min-w-0 flex-col gap-1">
+				<span class="text-helper text-muted-foreground">Webhook URL</span>
 				{#if product.webhook_url}
 					<span class="text-mono-id font-mono break-all text-foreground">
 						{product.webhook_url}
 					</span>
 				{:else}
-					<span class="text-mono-id font-mono text-muted-foreground">
-						Not set. Deliveries are skipped.
-					</span>
+					<span class="text-body text-muted-foreground">Not set. Deliveries are skipped.</span>
 				{/if}
 			</div>
-			<div class="flex min-w-0 flex-col gap-2" data-testid="product-payment-options">
-				<div class="flex min-w-0 items-center justify-between gap-3">
+			<div
+				class="flex min-w-0 items-start justify-between gap-3"
+				data-testid="product-payment-options"
+			>
+				<div class="flex min-w-0 flex-1 flex-col gap-1">
 					<span class="text-helper text-muted-foreground">Payment options</span>
-					<Button
-						variant="outline"
-						size="sm"
-						onclick={onPaymentOptions}
-						aria-label="{configured ? 'Manage' : 'Set up'} payment options of {product.name}"
-					>
-						<Wallet data-icon="inline-start" />
-						{configured ? 'Manage' : 'Set up'}
-					</Button>
+					<PaymentOptionsSummary
+						options={product.payment_options}
+						{providers}
+						{methods}
+						defaultLabel={providerLabel}
+					/>
 				</div>
-				<PaymentOptionsSummary
-					options={product.payment_options}
-					{providers}
-					{methods}
-					defaultLabel={providerLabel}
-				/>
+				<Button
+					variant="outline"
+					size="sm"
+					onclick={onPaymentOptions}
+					aria-label="{configured ? 'Manage' : 'Set up'} payment options of {product.name}"
+				>
+					<Wallet data-icon="inline-start" />
+					{configured ? 'Manage' : 'Set up'}
+				</Button>
 			</div>
 			<div class="flex items-center justify-between gap-3 text-body lg:hidden">
 				<span class="text-muted-foreground">Created</span>
@@ -157,10 +168,6 @@
 				<KeyRound data-icon="inline-start" />
 				API keys
 			</Button>
-			<Button variant="outline" class="hidden lg:inline-flex" onclick={onRotate}>
-				<RotateCw data-icon="inline-start" />
-				Rotate secret
-			</Button>
 			<OverflowMenu
 				label="More actions for {product.name}"
 				items={menuItems}
@@ -179,7 +186,7 @@
 		>
 			<span class="text-label text-foreground">API keys</span>
 			<span class="flex items-center gap-2 text-helper text-muted-foreground">
-				{activeKeys} of {product.api_keys.length} active
+				{keySummary}
 				<ChevronDown class={cn('size-4 transition-transform', open && 'rotate-180')} />
 			</span>
 		</button>

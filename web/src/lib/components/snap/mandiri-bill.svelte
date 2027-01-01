@@ -20,34 +20,33 @@
 	const amountText = $derived(formatMoney(total, currency));
 </script>
 
-<section
-	class="flex flex-col gap-4 rounded-lg border border-border bg-card p-card"
-	data-testid="snap-mandiri-bill"
->
+<section class="flex flex-col gap-4" data-testid="snap-mandiri-bill">
 	<div class="flex items-center gap-3">
-		<BankTile text="MDR" code="mandiri" />
+		<BankTile text="MDR" code="mandiri" morph />
 		<div class="flex min-w-0 flex-col">
-			<p class="text-card-title font-semibold">Mandiri Bill Payment</p>
+			<h1 class="text-page-title font-extrabold">Mandiri Bill Payment</h1>
 			<p class="text-helper text-muted-foreground">Bank transfer · Multipayment</p>
 		</div>
 	</div>
-	<Separator />
-	{#if instructions.biller_code}
-		<CopyRow
-			label="Biller code"
-			value={instructions.biller_code}
-			testid="snap-biller-code"
-			ariaLabel="Copy biller code"
-		/>
-	{/if}
-	{#if instructions.bill_key}
-		<CopyRow
-			label="Bill key"
-			value={instructions.bill_key}
-			testid="snap-bill-key"
-			ariaLabel="Copy bill key"
-		/>
-	{/if}
+	<div class="flex flex-col gap-4 rounded-lg border border-border bg-card p-card">
+		{#if instructions.biller_code}
+			<CopyRow
+				label="Biller code"
+				value={instructions.biller_code}
+				testid="snap-biller-code"
+				ariaLabel="Copy biller code"
+			/>
+		{/if}
+		{#if instructions.biller_code && instructions.bill_key}<Separator />{/if}
+		{#if instructions.bill_key}
+			<CopyRow
+				label="Bill key"
+				value={instructions.bill_key}
+				testid="snap-bill-key"
+				ariaLabel="Copy bill key"
+			/>
+		{/if}
+	</div>
 	<p class="text-helper text-muted-foreground">
 		Payment is matched by biller code and bill key, not by account number.
 	</p>

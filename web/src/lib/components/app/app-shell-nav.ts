@@ -16,17 +16,38 @@ export type NavItem = { href: string; label: string; icon: Component<{ class?: s
 
 export const overviewHref = resolve('/(admin)');
 
-export const sidebarNav: NavItem[] = [
-	{ href: overviewHref, label: 'Overview', icon: LayoutDashboard },
-	{ href: resolve('/(admin)/payments'), label: 'Payments', icon: CreditCard },
-	{ href: resolve('/(admin)/cash-ins'), label: 'Cash-ins', icon: Banknote },
-	{ href: resolve('/(admin)/products'), label: 'Products', icon: Package },
-	{ href: resolve('/(admin)/providers'), label: 'Providers', icon: Landmark },
-	{ href: resolve('/(admin)/webhooks'), label: 'Webhooks', icon: Webhook },
-	{ href: resolve('/(admin)/playground'), label: 'Playground', icon: FlaskConical },
-	{ href: resolve('/(admin)/docs'), label: 'API docs', icon: BookOpen },
-	{ href: resolve('/(admin)/integrations'), label: 'Integrations', icon: Plug }
+export type NavGroup = { label: string; items: NavItem[] };
+
+/** Sidebar sections: the daily money pages, what you set up once, and what developers use. */
+export const navGroups: NavGroup[] = [
+	{
+		label: 'Money',
+		items: [
+			{ href: overviewHref, label: 'Overview', icon: LayoutDashboard },
+			{ href: resolve('/(admin)/payments'), label: 'Payments', icon: CreditCard },
+			{ href: resolve('/(admin)/cash-ins'), label: 'Cash-ins', icon: Banknote }
+		]
+	},
+	{
+		label: 'Setup',
+		items: [
+			{ href: resolve('/(admin)/products'), label: 'Products', icon: Package },
+			{ href: resolve('/(admin)/providers'), label: 'Providers', icon: Landmark }
+		]
+	},
+	{
+		label: 'Developers',
+		items: [
+			{ href: resolve('/(admin)/webhooks'), label: 'Webhooks', icon: Webhook },
+			{ href: resolve('/(admin)/playground'), label: 'Playground', icon: FlaskConical },
+			{ href: resolve('/(admin)/docs'), label: 'API docs', icon: BookOpen },
+			{ href: resolve('/(admin)/integrations'), label: 'Integrations', icon: Plug }
+		]
+	}
 ];
+
+/** Every sidebar item, in order. */
+export const sidebarNav: NavItem[] = navGroups.flatMap((group) => group.items);
 
 export const tabNav: NavItem[] = [
 	{ href: overviewHref, label: 'Overview', icon: LayoutDashboard },

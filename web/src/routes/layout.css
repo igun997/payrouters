@@ -56,6 +56,7 @@
 	--sidebar-accent-foreground: #0c1f1a;
 	--sidebar-border: #dce3df;
 	--sidebar-ring: #0b3b2e;
+	--ground: #0b3b2e; /* Snap: the surface behind the sheet, same in both themes */
 }
 
 /* Dark theme is not in the Wonder file yet; derived from the same hue family. */
@@ -136,6 +137,7 @@
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
+	--color-ground: var(--ground);
 	--color-signal: var(--signal);
 	--color-inverse: var(--inverse);
 	--color-inverse-foreground: var(--inverse-foreground);
@@ -560,5 +562,110 @@
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
 		scroll-behavior: auto !important;
+	}
+}
+
+/* Snap page (the customer's payment page). `snap-ground` re-points the tokens for content on the
+   green ground, so the same components read correctly there and on the sheet. */
+.snap-ground {
+	--foreground: #ffffff;
+	--muted-foreground: #b9cfc6;
+	--card: #134a3a;
+	--secondary: #134a3a;
+	--secondary-foreground: #ffffff;
+	--muted: #134a3a;
+	--accent: #1b5846;
+	--accent-foreground: #ffffff;
+	--background: #134a3a;
+	--border: #2a6050;
+	--input: #4f8674;
+	--ring: #6fe3a8;
+}
+
+/* Press feedback that is felt rather than seen. */
+.snap-press {
+	transition:
+		transform 150ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
+		border-color 150ms ease;
+}
+.snap-press:active:not(:disabled) {
+	transform: scale(0.98);
+}
+
+/* Step changes. The page starts a view transition; these three parts move, the rest stays put. */
+.snap-vt-amount {
+	view-transition-name: snap-amount;
+}
+.snap-vt-method {
+	view-transition-name: snap-method;
+}
+.snap-vt-step {
+	view-transition-name: snap-step;
+}
+::view-transition {
+	pointer-events: none;
+}
+::view-transition-group(snap-amount),
+::view-transition-group(snap-method) {
+	animation-duration: 420ms;
+	animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+::view-transition-group(snap-step) {
+	animation-duration: 1ms; /* the step fades in place; its box must not stretch */
+}
+::view-transition-old(snap-step) {
+	animation: snap-step-out 120ms ease both;
+}
+::view-transition-new(snap-step) {
+	animation: snap-step-in 360ms cubic-bezier(0.19, 1, 0.22, 1) 60ms both;
+}
+@keyframes snap-step-out {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes snap-step-in {
+	from {
+		opacity: 0;
+		transform: translateY(20px);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.snap-pop {
+		animation: snap-pop 420ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+	}
+	.snap-check {
+		stroke-dasharray: 1;
+		animation: snap-check 320ms cubic-bezier(0.645, 0.045, 0.355, 1) 220ms both;
+	}
+	/* Guides open and close by height where the browser can animate to `auto`. */
+	@supports (interpolate-size: allow-keywords) {
+		.snap-guide {
+			interpolate-size: allow-keywords;
+		}
+		.snap-guide::details-content {
+			height: 0;
+			overflow: clip;
+			transition:
+				height 250ms cubic-bezier(0.25, 1, 0.5, 1),
+				content-visibility 250ms allow-discrete;
+		}
+		.snap-guide[open]::details-content {
+			height: auto;
+		}
+	}
+}
+@keyframes snap-pop {
+	from {
+		transform: scale(0.9);
+	}
+}
+@keyframes snap-check {
+	from {
+		stroke-dashoffset: 1;
+	}
+	to {
+		stroke-dashoffset: 0;
 	}
 }

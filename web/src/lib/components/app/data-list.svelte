@@ -75,7 +75,12 @@
 	{/if}
 {:else}
 	<div class={frame}>
-		<Table.Root data-testid={testid}>
+		<!-- The outer cells line up with the card padding, so a table and the heading above it share an
+		     edge. At md three money columns need the room, so the padding is smaller there. -->
+		<Table.Root
+			data-testid={testid}
+			class="[&_td]:py-3 [&_th]:text-helper [&_th]:text-muted-foreground [&_tr>*:first-child]:pl-3 lg:[&_tr>*:first-child]:pl-card [&_tr>*:last-child]:pr-3 lg:[&_tr>*:last-child]:pr-card"
+		>
 			<Table.Header>
 				<Table.Row class="hover:bg-transparent">
 					{#each columns as column (column.header)}
@@ -102,7 +107,7 @@
 					</Table.Row>
 				{:else}
 					{#each rows as item (getKey(item))}
-						<Table.Row data-testid={rowTestid}>{@render row(item)}</Table.Row>
+						<Table.Row data-testid={rowTestid} class="relative">{@render row(item)}</Table.Row>
 					{/each}
 				{/if}
 			</Table.Body>

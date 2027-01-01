@@ -76,13 +76,14 @@
 		void products.load(() => adminApi.listProducts());
 	}
 
-	// Keys are open on desktop for the first product; phones start collapsed.
+	// With one product its keys are the point of the page, so they start open on desktop. With
+	// several, every card starts collapsed so the list can be scanned.
 	let expanded = $state<Record<string, boolean>>({});
 	let expandedInitialised = false;
 	$effect(() => {
 		if (expandedInitialised || list.length === 0) return;
 		expandedInitialised = true;
-		if (!phone.current) expanded = { [list[0].id]: true };
+		if (!phone.current && list.length === 1) expanded = { [list[0].id]: true };
 	});
 
 	function toggleKeys(product: Product) {
@@ -409,7 +410,7 @@
 					{product}
 					providerLabel={product.default_provider
 						? (labels[product.default_provider] ?? product.default_provider)
-						: 'No default'}
+						: null}
 					providers={labels}
 					methods={methodNames}
 					expanded={!!expanded[product.id]}

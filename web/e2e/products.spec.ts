@@ -8,7 +8,7 @@ import { grantClipboard, productCall, readClipboard } from './support/flows';
 const productRow = (page: Page, name: string) =>
 	page.getByTestId('product-row').filter({ hasText: name });
 
-/** Opens the API keys disclosure of a product card (desktop opens the first product by default). */
+/** Opens the API keys disclosure of a product card (a lone product starts open on desktop). */
 async function expandKeys(row: Locator) {
 	const toggle = row.getByRole('button', { name: /^API keys/ });
 	if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
@@ -121,14 +121,18 @@ test.describe('products', () => {
 	test('rotates the webhook secret only after confirmation', async ({ admin, product }) => {
 		await admin.goto('/products');
 		const row = productRow(admin, product.name);
+		const rotate = async () => {
+			await row.getByRole('button', { name: `More actions for ${product.name}` }).click();
+			await admin.getByRole('menuitem', { name: 'Rotate secret' }).click();
+		};
 
-		await row.getByRole('button', { name: 'Rotate secret' }).click();
+		await rotate();
 		const confirm = admin.getByRole('dialog', { name: 'Rotate webhook secret?' });
 		await confirm.getByRole('button', { name: 'Cancel' }).click();
 		await expect(confirm).toBeHidden();
 		await expect(admin.getByRole('dialog', { name: 'Webhook secret rotated' })).toHaveCount(0);
 
-		await row.getByRole('button', { name: 'Rotate secret' }).click();
+		await rotate();
 		await confirm.getByRole('button', { name: 'Rotate secret' }).click();
 
 		const reveal = admin.getByRole('dialog', { name: 'Webhook secret rotated' });

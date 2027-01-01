@@ -61,7 +61,7 @@
 		<div class="relative h-56 pl-14">
 			{#each ticks as tick (tick)}
 				<span
-					class="tabular absolute left-0 w-12 -translate-y-1/2 text-right text-helper whitespace-nowrap text-muted-foreground"
+					class="tabular absolute left-0 w-12 translate-y-1/2 text-right text-helper whitespace-nowrap text-muted-foreground"
 					style="bottom: {pct(tick)}%"
 				>
 					{tick === 0 ? '0' : compactMoney(tick, currency)}

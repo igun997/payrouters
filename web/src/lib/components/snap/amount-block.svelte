@@ -32,7 +32,7 @@
 		<span
 			data-testid="snap-amount"
 			class:amount-fit={formatMoney(amount, currency).length > 12}
-			class="tabular whitespace-nowrap text-foreground"
+			class="snap-vt-amount tabular self-start whitespace-nowrap text-foreground"
 		>
 			{formatMoney(amount, currency)}
 		</span>

@@ -2,10 +2,11 @@
 	/* Outcome header for terminal payments and load errors: halo icon, title, optional amount and detail. */
 	import type { Snippet } from 'svelte';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
-	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import CircleX from '@lucide/svelte/icons/circle-x';
 	import Clock from '@lucide/svelte/icons/clock';
 	import Ban from '@lucide/svelte/icons/ban';
+
+	import { cn } from '#lib/utils';
 
 	type Tone = 'success' | 'expired' | 'failed' | 'cancelled' | 'neutral';
 
@@ -29,13 +30,13 @@
 		children?: Snippet;
 	} = $props();
 
-	// Halo is the tinted ring; the core is white with a coloured glyph, except success (solid signal).
+	// The hero sits on the ground, so the core carries the colour: solid signal for success.
 	const tones = {
-		success: { halo: 'bg-success', core: 'bg-signal text-foreground', icon: CircleCheck },
-		failed: { halo: 'bg-failed', core: 'bg-card text-failed-foreground', icon: CircleX },
-		expired: { halo: 'bg-expired', core: 'bg-card text-expired-foreground', icon: Clock },
-		cancelled: { halo: 'bg-expired', core: 'bg-card text-expired-foreground', icon: Ban },
-		neutral: { halo: 'bg-expired', core: 'bg-card text-expired-foreground', icon: CircleAlert }
+		success: { core: 'bg-signal text-inverse', icon: null },
+		failed: { core: 'bg-failed text-failed-foreground', icon: CircleX },
+		expired: { core: 'bg-expired text-expired-foreground', icon: Clock },
+		cancelled: { core: 'bg-expired text-expired-foreground', icon: Ban },
+		neutral: { core: 'bg-expired text-expired-foreground', icon: CircleAlert }
 	} as const;
 
 	const t = $derived(tones[tone]);
@@ -47,11 +48,31 @@
 	data-status={status}
 	role="status"
 	aria-live="polite"
-	class="flex flex-col items-center gap-4 pt-2 text-center"
+	class="snap-ground flex flex-col items-center gap-5 text-center text-foreground"
 >
-	<div class={`flex size-[104px] items-center justify-center rounded-full ${t.halo}`}>
-		<div class={`flex size-[72px] items-center justify-center rounded-full ${t.core}`}>
-			<Icon class="size-9" aria-hidden="true" />
+	<div class="flex size-24 items-center justify-center rounded-full bg-card">
+		<div
+			class={cn(
+				'flex size-16 items-center justify-center rounded-full',
+				t.core,
+				tone === 'success' && 'snap-pop'
+			)}
+		>
+			{#if Icon}
+				<Icon class="size-8" aria-hidden="true" />
+			{:else}
+				<svg viewBox="0 0 24 24" class="size-9" fill="none" aria-hidden="true">
+					<path
+						class="snap-check"
+						d="M5.5 12.5l4.2 4.2L18.5 8"
+						pathLength="1"
+						stroke="currentColor"
+						stroke-width="2.5"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					/>
+				</svg>
+			{/if}
 		</div>
 	</div>
 	<div class="flex flex-col items-center gap-1.5">
@@ -59,7 +80,7 @@
 		{#if amount}
 			<div class="amount-box w-full text-stat">
 				<p
-					class="tabular text-center font-bold whitespace-nowrap"
+					class="snap-vt-amount tabular mx-auto w-fit text-center font-bold whitespace-nowrap"
 					class:amount-fit={amount.length > 12}
 				>
 					{amount}

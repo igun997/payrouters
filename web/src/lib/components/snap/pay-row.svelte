@@ -38,12 +38,13 @@
 	{disabled}
 	{onclick}
 	class={cn(
-		'flex min-h-16 w-full items-center gap-3 px-card py-3.5 text-left transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed sm:min-h-14 sm:py-2.5',
+		'snap-press flex min-h-16 w-full items-center gap-3 rounded-lg border border-border bg-card px-3.5 py-3.5 text-left hover:border-input focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed',
+		state === 'connecting' && 'border-primary',
 		disabled && state !== 'connecting' && 'opacity-60'
 	)}
 >
 	{@render leading()}
-	<span class="flex min-w-0 flex-1 flex-col gap-1">
+	<span class="flex min-w-0 flex-1 flex-col">
 		<span class="text-card-title font-semibold break-words text-foreground">{title}</span>
 		{#if sub}
 			<span

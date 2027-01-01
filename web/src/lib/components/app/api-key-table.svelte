@@ -22,6 +22,9 @@
 	} = $props();
 
 	const activeCount = $derived(keys.filter((k) => !k.revoked_at).length);
+	// Each row is its own grid, so every track has a fixed or fractional size: `auto` tracks would
+	// size per row and the columns would not line up with the header.
+	const COLUMNS = '@3xl:grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1.2fr)_6.5rem_8.5rem_5rem_6.5rem]';
 </script>
 
 <div class="@container flex flex-col gap-3">
@@ -30,7 +33,7 @@
 			A sandbox key reaches only sandbox provider accounts; a live key reaches live ones. Full keys
 			are shown once.
 		</p>
-		<Button size="sm" onclick={onCreate} data-testid="create-api-key-button">
+		<Button size="sm" variant="outline" onclick={onCreate} data-testid="create-api-key-button">
 			<Plus data-icon="inline-start" />
 			API key
 		</Button>
@@ -52,7 +55,7 @@
 		>
 			<li
 				aria-hidden="true"
-				class="hidden gap-x-4 bg-secondary px-4 py-2.5 text-helper font-semibold text-muted-foreground @4xl:grid @4xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.2fr)_auto_auto_auto_auto]"
+				class="hidden gap-x-4 px-4 py-2.5 text-helper font-medium text-muted-foreground @3xl:grid {COLUMNS}"
 			>
 				<span>Name</span>
 				<span>Mode</span>
@@ -65,11 +68,11 @@
 			{#each keys as key (key.id)}
 				{@const revoked = key.revoked_at !== null}
 				<li
-					class="flex flex-col gap-2 border-t px-4 py-3 @4xl:grid @4xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.2fr)_auto_auto_auto_auto] @4xl:items-center @4xl:gap-x-4 @4xl:py-2.5"
+					class="flex flex-col gap-2 border-t px-4 py-3 nth-2:border-t-0 @3xl:grid @3xl:items-center @3xl:gap-x-4 @3xl:py-2 @3xl:nth-2:border-t {COLUMNS}"
 					data-testid="api-key-row"
 					data-status={revoked ? 'revoked' : 'active'}
 				>
-					<div class="flex min-w-0 items-center justify-between gap-2 @4xl:contents">
+					<div class="flex min-w-0 items-center justify-between gap-2 @3xl:contents">
 						<span class="min-w-0 text-cell font-medium break-words text-foreground">
 							{key.name}
 						</span>
@@ -81,14 +84,18 @@
 						{key.prefix}…
 					</span>
 					<div
-						class="tabular flex flex-wrap gap-x-4 gap-y-1 text-helper text-muted-foreground @4xl:contents"
+						class="tabular flex flex-wrap gap-x-4 gap-y-1 text-helper text-muted-foreground @3xl:contents"
 					>
-						<span class="@4xl:text-cell">Created {keyDate(key.created_at)}</span>
-						<span class="@4xl:text-cell">
-							Last used {keyLastUsed(key.last_used_at)}
+						<span class="whitespace-nowrap">
+							<span class="@3xl:sr-only">Created</span>
+							{keyDate(key.created_at)}
+						</span>
+						<span class="whitespace-nowrap">
+							<span class="@3xl:sr-only">Last used</span>
+							{key.last_used_at ? keyLastUsed(key.last_used_at) : 'Never'}
 						</span>
 					</div>
-					<div class="flex items-center justify-between gap-2 @4xl:contents">
+					<div class="flex items-center justify-between gap-2 @3xl:contents">
 						<span>
 							<Pill tone={revoked ? 'neutral' : 'success'}>{revoked ? 'Revoked' : 'Active'}</Pill>
 						</span>

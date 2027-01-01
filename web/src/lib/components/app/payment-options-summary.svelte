@@ -1,8 +1,8 @@
 <script lang="ts">
 	/**
 	 * A product's payment options at a glance: one line per provider with what it serves as chips
-	 * ("QRIS", "BCA VA", "Hosted checkout"). Nothing set reads as a single-provider product and names
-	 * the default provider, so it is clear what happens to a payment that names no provider.
+	 * ("QRIS", "BCA VA", "Hosted checkout"). With nothing set it says which provider takes a payment
+	 * that names none: the default provider, or the first enabled account when there is no default.
 	 */
 	import type { PaymentOption } from '#lib/api/types';
 	import Pill from '#lib/components/app/pill.svelte';
@@ -19,20 +19,19 @@
 		providers: Record<string, string>;
 		/** Method code → label. */
 		methods: Record<string, string>;
-		/** Label of the product's default provider, or "No default". */
-		defaultLabel: string;
+		/** Label of the product's default provider; null when it has none. */
+		defaultLabel: string | null;
 	} = $props();
 
 	const groups = $derived(groupPaymentOptions(options, providers, methods));
 </script>
 
 {#if groups.length === 0}
-	<div class="flex min-w-0 flex-col gap-1.5" data-testid="payment-options-single">
-		<span class="text-body text-foreground">Single provider</span>
-		<span class="text-helper text-muted-foreground">
-			Payments use the provider in the request, else the default ({defaultLabel}). Set options to
-			offer several providers on one product.
+	<div class="flex min-w-0 flex-col gap-0.5" data-testid="payment-options-single">
+		<span class="text-body text-foreground">
+			{defaultLabel ? `Everything through ${defaultLabel}` : 'First enabled provider'}
 		</span>
+		<span class="text-helper text-muted-foreground"> Unless the payment request names one. </span>
 	</div>
 {:else}
 	<ul class="flex min-w-0 flex-col gap-2.5" data-testid="payment-options-groups">
