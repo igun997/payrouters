@@ -154,7 +154,7 @@ for (const width of [390, 320] as const) {
 			// Header first: the outcome pill and the time sit in the first block, above the payment link.
 			const head = row.locator(':scope > div').first();
 			await expect(head.getByTestId('outcome-pill')).toHaveAttribute('data-outcome', 'applied');
-			await expect(head).toContainText(/\d{1,2} \w{3} 2026/);
+			await expect(head).toContainText(/\d{1,2} \w{3} \d{4}/);
 			expect((await box(head)).y).toBeLessThan(
 				(await box(row.getByTestId('webhook-payment-link'))).y
 			);

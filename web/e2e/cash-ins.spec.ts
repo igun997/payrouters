@@ -6,7 +6,7 @@ import { expect, test } from './support/fixtures';
 import { getPaymentDetail, rp, switchModeDesktop } from './support/flows';
 
 const CSV_HEADER =
-	'paid_at,order_id,payment_id,product,provider,method,mode,gross,fee,net,provider_ref';
+	'paid_at,order_id,payment_id,product,provider,method,mode,currency,gross,fee,net,provider_ref';
 
 /** The value under a label in the totals strip (Payments, Gross, Fees, Net received). */
 function totalOf(page: Page, label: string): Locator {
@@ -110,8 +110,9 @@ test.describe('cash-ins', () => {
 		expect(cells[3]).toBe(product.name);
 		expect(cells[4]).toBe('mock');
 		expect(cells[6]).toBe('sandbox');
-		expect(cells[7]).toBe(String(detail.cash_in!.gross_amount));
-		expect(cells[8]).toBe(String(detail.cash_in!.fee_amount));
-		expect(cells[9]).toBe(String(detail.cash_in!.net_amount));
+		expect(cells[7]).toBe('IDR');
+		expect(cells[8]).toBe(String(detail.cash_in!.gross_amount));
+		expect(cells[9]).toBe(String(detail.cash_in!.fee_amount));
+		expect(cells[10]).toBe(String(detail.cash_in!.net_amount));
 	});
 });

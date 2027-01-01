@@ -1,16 +1,21 @@
-// Provider accounts: add (Midtrans sandbox, IDRX live-only, duplicate conflict), masked keys, a
+// Provider accounts: add (Xendit sandbox, IDRX live-only, duplicate conflict), masked keys, a
 // blank key on edit keeps the saved key, enable toggle, stubbed connection test, fee schedule
 // changes reaching later cash-ins, and delete blocked by existing payments.
 //
-// Ordering: this file owns the Midtrans sandbox account in its database. Webhook specs reuse it
-// through api.ensureProvider (their files sort after this one). Nothing here calls the real
-// providers: "Test connection" is answered by a route stub, and payments use Midtrans snap
-// without a method, which creates no charge at the provider.
+// Ordering: the Midtrans sandbox account is shared by many specs through api.ensureProvider, so it
+// may already exist here. The add test uses Xendit, which only xendit.spec.ts (sorts last) needs,
+// and deletes the account again. Nothing here calls the real providers: "Test connection" is
+// answered by a route stub, and payments use Midtrans snap without a method, which creates no
+// charge at the provider.
 import type { Locator, Page } from '@playwright/test';
-import { MIDTRANS_SERVER_KEY, uid } from './support/api';
+import { MIDTRANS_SERVER_KEY, XENDIT_CALLBACK_TOKEN, uid } from './support/api';
 import { expect, test } from './support/fixtures';
 import { MASK, grantClipboard, percentFee, readClipboard, rp } from './support/flows';
 
+const XENDIT_SECRET_KEY = 'xnd_development_e2e_add_0001';
+
+const xenditCard = (page: Page) =>
+	page.locator('[data-testid="provider-row"][data-provider="xendit"][data-mode="sandbox"]');
 const midtransCard = (page: Page) =>
 	page.locator('[data-testid="provider-row"][data-provider="midtrans"][data-mode="sandbox"]');
 const mockCard = (page: Page) =>
@@ -22,30 +27,39 @@ async function chooseProvider(page: Page, dialog: Locator, label: string) {
 }
 
 test.describe('provider accounts', () => {
-	test('adds a Midtrans sandbox account and never shows the raw key again', async ({ admin }) => {
+	test('adds a Xendit sandbox account and never shows the raw key again', async ({
+		admin,
+		api
+	}) => {
 		await grantClipboard(admin);
 		await admin.goto('/providers');
 		await admin.getByTestId('add-provider-button').click();
 
 		const dialog = admin.getByTestId('dialog-add-provider');
-		await chooseProvider(admin, dialog, 'Midtrans');
+		await chooseProvider(admin, dialog, 'Xendit');
 		await expect(dialog.getByRole('radio', { name: /^Sandbox/ })).toBeChecked();
-		await dialog.getByLabel('Label', { exact: true }).fill('Midtrans sandbox e2e');
-		await dialog.getByLabel('Server key', { exact: true }).fill(MIDTRANS_SERVER_KEY);
+		await dialog.getByLabel('Label', { exact: true }).fill('Xendit sandbox e2e');
+		await dialog.getByLabel('Secret API key', { exact: true }).fill(XENDIT_SECRET_KEY);
+		await dialog
+			.getByLabel('Webhook verification token', { exact: true })
+			.fill(XENDIT_CALLBACK_TOKEN);
 		await dialog.getByRole('button', { name: 'Save account' }).click();
 
 		await expect(admin.getByText('Provider account created')).toBeVisible();
-		const card = midtransCard(admin);
-		await expect(card).toContainText('Midtrans sandbox e2e');
+		const card = xenditCard(admin);
+		await expect(card).toContainText('Xendit sandbox e2e');
 		await expect(card).toContainText(`${MASK}0001`);
-		await expect(card).not.toContainText(MIDTRANS_SERVER_KEY);
-		expect(await admin.content()).not.toContain(MIDTRANS_SERVER_KEY);
+		await expect(card).not.toContainText(XENDIT_SECRET_KEY);
+		expect(await admin.content()).not.toContain(XENDIT_SECRET_KEY);
 
-		// The inbound URL to paste into Midtrans is shown in full and copies.
+		// The inbound URL to paste into Xendit is shown in full and copies.
 		const hookUrl = (await card.locator('code').textContent())?.trim() ?? '';
 		expect(hookUrl).toMatch(/\/hooks\//);
 		await card.getByRole('button', { name: 'Copy', exact: true }).click();
 		expect(await readClipboard(admin)).toBe(hookUrl);
+
+		const { id } = await api.ensureProvider('xendit');
+		await api.deleteProvider(id);
 	});
 
 	test('a blank key on edit keeps the saved key, proven by a settled payment', async ({

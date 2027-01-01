@@ -89,6 +89,10 @@ export class Api {
 		return { id: a.id, webhookUrl: a.webhook_url };
 	}
 
+	async deleteProvider(id: string): Promise<void> {
+		await this.admin('DELETE', `/admin/providers/${id}`);
+	}
+
 	async setMockFees(fees: Record<string, { fixed: number; percent: number }>): Promise<void> {
 		const list = await this.admin<{ data: { id: string; provider: string }[] }>(
 			'GET',
